@@ -8,13 +8,15 @@
 
 #include "add.h"
 
-cute_error_t add_package(int argc, char **argv) {
+cute_error_t add_package(int argc, char* argv[]) {
 	char* project_root = file_root_by_file("Cute.ini");
 	if (project_root == NULL)
 		return (cute_error_t){
 			.status_code = CUTE_ERROR_INVALID_ARGUMENT,
 			.message = "Not within a Cute package."
 		};
+
+	// TODO: use list of packages
 
 	char* package_name = NULL;
 	char* package_version = NULL;
@@ -44,6 +46,13 @@ cute_error_t add_package(int argc, char **argv) {
 
 	char* package_url = format("https://github.com/%s.git", package_name);
 	char* package_location = format("%s/.libraries/", project_root);
+
+	// TODO:
+	// 1. fetch all tags
+	// 2. filter out invalid tags (not semver, allowing a 'v' before the semver version)
+	// 3. iterate through tags
+	// 4. pick the highest tag
+	// 5. remove the else and continue through using the highest tag
 
 	bool res = fetch_package(package_url, package_name, package_location, package_version);
 

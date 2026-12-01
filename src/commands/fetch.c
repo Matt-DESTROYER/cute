@@ -45,6 +45,10 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 
 	ini_table_iter_t deps_iter = ini_table_to_iter(deps_table);
 
+	// TODO: build dependency tree
+	// can get versions from git ls-remote --tags --refs https://github.com/<package-name>.git
+	// can read deps from https://raw.githubusercontent.com/<package-name>/<package-version>/Cute.ini
+
 	while (deps_iter != NULL) {
 		char* package_name = ini_table_item_key(deps_iter);
 
