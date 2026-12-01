@@ -129,7 +129,7 @@ bool fetch_package(char* repo_url, char* package_name, char* location, char* ver
 		command = format("git clone --depth 1 --branch v%s -q \"%s\" \"%s\"", version, repo_url, package_folder);
 	}
 
-	if (CreateProcessA(
+	if (!CreateProcessA(
 		NULL, // parse application from command line args
 		command, // command line args
 		NULL, // process handle
@@ -152,6 +152,8 @@ bool fetch_package(char* repo_url, char* package_name, char* location, char* ver
 			CloseHandle(pi.hProcess);
 			CloseHandle(pi.hThread);
 
+			free(package_folder);
+
 			return exit_code == 0;
 		}
 
@@ -159,6 +161,7 @@ bool fetch_package(char* repo_url, char* package_name, char* location, char* ver
 		CloseHandle(pi.hThread);
 	} else {
 		free(command);
+		free(package_folder);
 		return 1;
 	}
 #else
@@ -174,6 +177,7 @@ bool fetch_package(char* repo_url, char* package_name, char* location, char* ver
 		if (posix_spawnp(&pid, "git", NULL, NULL, argv, environ) == 0) {
 			waitpid(pid, &status, 0);
 			if (WIFEXITED(status)) {
+				free(package_folder);
 				return WEXITSTATUS(status) == 0;
 			}
 		}
@@ -188,9 +192,13 @@ bool fetch_package(char* repo_url, char* package_name, char* location, char* ver
 		if (posix_spawnp(&pid, "git", NULL, NULL, argv, environ) == 0) {
 			waitpid(pid, &status, 0);
 			if (WIFEXITED(status)) {
+				free(branch);
+				free(package_folder);
 				return WEXITSTATUS(status) == 0;
 			}
 		}
+
+		free(branch);
 	}
 #endif
 
