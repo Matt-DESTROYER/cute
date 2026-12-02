@@ -145,11 +145,14 @@ cute_error_t test(int argc, char* argv[]) {
 		}
 	
 		char* tests_buffer = (char*)malloc(sizeof(char) * (combined_length + tests.length));
-		if (tests_buffer == NULL)
+		if (tests_buffer == NULL) {
+			list_free(&tests);
+			free(project_root);
 			return (cute_error_t){
 				.status_code = CUTE_ERROR_OUT_OF_MEMORY,
 				.message = "Failed to allocate memory to build test string."
 			};
+		}
 		iter = list_iter(&tests);
 		size_t tests_buffer_idx = 0;
 		while (!list_iter_finished(&iter)) {
