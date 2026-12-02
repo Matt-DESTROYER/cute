@@ -190,19 +190,26 @@ cute_error_t test(int argc, char* argv[]) {
 		.working_directory = build_directory
 	};
 
+	if (process_runv(&run_tests, &result) != PROCESS_SUCCESS
+			|| !result.exited
+			|| result.exit_code != 0) {
+		if (tests.length > 0)
+			free(tests_regex);
+		list_free(&tests);
+		free(build_directory);
+		free(project_root);
+
+		return (cute_error_t){
+			.status_code = CUTE_ERROR_BUILD,
+			.message = "CTest tests error!"
+		};
+	}
+
 	if (tests.length > 0)
 		free(tests_regex);
 	list_free(&tests);
 	free(build_directory);
 	free(project_root);
-
-	if (process_runv(&run_tests, &result) != PROCESS_SUCCESS
-			|| !result.exited
-			|| result.exit_code != 0)
-		return (cute_error_t){
-			.status_code = CUTE_ERROR_BUILD,
-			.message = "CTest tests error!"
-		};
 
 	return (cute_error_t){
 		.status_code = CUTE_SUCCESS,
