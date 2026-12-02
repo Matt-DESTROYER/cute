@@ -112,6 +112,12 @@ bool fetch_package(char* repo_url, char* package_name, char* location, char* ver
 		? format("v%s", version)
 		: NULL;
 	
+	if (version != NULL && branch == NULL) {
+		free(branch);
+		free(package_folder);
+		return false;
+	}
+	
 	const char* unversioned_args[] = {
 		"clone", "--depth", "1", "-q",
 		repo_url, package_folder, NULL

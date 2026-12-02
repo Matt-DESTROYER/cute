@@ -78,6 +78,8 @@ cute_error_t build(int argc, char* argv[]) {
 		};
 	}
 
+	free(project_root);
+
 	return (cute_error_t){
 		.status_code = CUTE_SUCCESS,
 		.message = ""

@@ -123,11 +123,19 @@ cute_error_t test(int argc, char* argv[]) {
 		};
 	}
 
+	const char* test_args[5];
+	size_t arg_count = 0;
+
+	test_args[arg_count] = "--output-on-failure";
+	arg_count++;
+	test_args[arg_count] = "--no-tests=error";
+	arg_count++;
+
 	char* tests_regex;
 	if (tests.length == 0) {
 		tests_regex = "";
 	} else if (tests.length == 1) {
-		tests_regex = (char*)tests.head->data;
+		tests_regex = format("%s", tests.head->data);
 	} else {
 		size_t combined_length = 0;
 		list_iter_t iter = list_iter(&tests);
@@ -162,27 +170,28 @@ cute_error_t test(int argc, char* argv[]) {
 		tests_buffer[tests_buffer_idx] = '\0';
 
 		tests_regex = format(
-			"-R \"^(%s)$\"",
+			"^(%s)$",
 			project_root, tests_buffer
 		);
 		free(tests_buffer);
 	}
 
+	if (tests.length > 0) {
+		test_args[arg_count] = "-R";
+		arg_count++;
+		test_args[arg_count] = tests_regex;
+		arg_count++;
+	}
+
+	test_args[arg_count] = NULL;
+
 	char* build_directory = format("%s/build", project_root);
 
 	process_options_t run_tests = {
 		.executable = "ctest",
-		.arguments = PROCESS_ARGS(
-			"--output-on-failure",
-			"--no-tests=error",
-			tests_regex
-		),
+		.arguments = test_args,
 		.working_directory = build_directory
 	};
-
-	free(build_directory);
-	free(tests_regex);
-	free(project_root);
 
 	list_free(&tests);
 
@@ -193,6 +202,10 @@ cute_error_t test(int argc, char* argv[]) {
 			.status_code = CUTE_ERROR_BUILD,
 			.message = "CTest tests error!"
 		};
+
+	free(build_directory);
+	free(tests_regex);
+	free(project_root);
 
 	return (cute_error_t){
 		.status_code = CUTE_SUCCESS,
