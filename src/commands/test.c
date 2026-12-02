@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "../tools/tools.h"
+#include "../tools/process.h"
 #include "../tools/list.h"
 #include "fetch.h"
 #include "../error.h"
@@ -76,17 +77,24 @@ cute_error_t test(int argc, char* argv[]) {
 		return fetch_error;
 	}
 
-	const char* config = release ? "Release" : "Debug";
+	process_result_t result;
 
-	char* configure = format(
-		"cmake -S \"%s\" -B \"%s/build\" -DCMAKE_BUILD_TYPE=%s -DBUILD_TESTING=ON",
-		project_root, project_root, config
-	);
+	process_options_t configure = {
+		.executable = "cmake",
+		.arguments = PROCESS_ARGS(
+			"-S", ".",
+			"-B", "build",
+			release
+				? "-DCMAKE_BUILD_TYPE=Release"
+				: "-DCMAKE_BUILD_TYPE=Debug",
+			"-DBUILD_TESTING=ON"
+		),
+		.working_directory = project_root
+	};
 
-	int exit_code = system(configure);
-	free(configure);
-
-	if (exit_code != 0) {
+	if (process_runv(&configure, &result) != PROCESS_SUCCESS
+			|| !result.exited
+			|| result.exit_code != 0) {
 		free(project_root);
 		return (cute_error_t){
 			.status_code = CUTE_ERROR_BUILD,
@@ -94,33 +102,32 @@ cute_error_t test(int argc, char* argv[]) {
 		};
 	}
 
-	char* build = format(
-		"cmake --build \"%s/build\" --config %s",
-		project_root, config
-	);
+	process_options_t build = {
+		.executable = "cmake",
+		.arguments = PROCESS_ARGS(
+			"--build", "build",
+			"--config", release
+				? "Release"
+				: "Debug"
+		),
+		.working_directory = project_root
+	};
 
-	exit_code = system(build);
-	free(build);
-
-	if (exit_code != 0) {
+	if (process_runv(&build, &result) != PROCESS_SUCCESS
+			|| !result.exited
+			|| result.exit_code != 0) {
 		free(project_root);
 		return (cute_error_t){
 			.status_code = CUTE_ERROR_BUILD,
-			.message = "Test build error!"
+			.message = "CMake build error!"
 		};
 	}
 
-	char* run_tests;
+	char* tests_regex;
 	if (tests.length == 0) {
-		run_tests = format(
-			"cmake -E chdir \"%s/build\" ctest --output-on-failure --no-tests=error",
-			project_root
-		);
+		tests_regex = "";
 	} else if (tests.length == 1) {
-		run_tests = format(
-			"cmake -E chdir \"%s/build\" ctest --output-on-failure --no-tests=error -R \"^(%s)$\"",
-			project_root, (char*)tests.head->data
-		);
+		tests_regex = (char*)tests.head->data;
 	} else {
 		size_t combined_length = 0;
 		list_iter_t iter = list_iter(&tests);
@@ -154,29 +161,41 @@ cute_error_t test(int argc, char* argv[]) {
 		}
 		tests_buffer[tests_buffer_idx] = '\0';
 
-		run_tests = format(
-			"cmake -E chdir \"%s/build\" ctest --output-on-failure --no-tests=error -R \"^(%s)$\"",
+		tests_regex = format(
+			"-R \"^(%s)$\"",
 			project_root, tests_buffer
 		);
 		free(tests_buffer);
 	}
 
-	exit_code = system(run_tests);
-	free(run_tests);
+	char* build_directory = format("%s/build", project_root);
+
+	process_options_t run_tests = {
+		.executable = "ctest",
+		.arguments = PROCESS_ARGS(
+			"--output-on-failure",
+			"--no-tests=error",
+			tests_regex
+		),
+		.working_directory = build_directory
+	};
+
+	free(build_directory);
+	free(tests_regex);
 	free(project_root);
 
 	list_free(&tests);
 
-	if (exit_code != 0) {
+	if (process_runv(&run_tests, &result) != PROCESS_SUCCESS
+			|| !result.exited
+			|| result.exit_code != 0)
 		return (cute_error_t){
 			.status_code = CUTE_ERROR_BUILD,
-			.message = "Tests failed!"
+			.message = "CTest tests error!"
 		};
-	}
 
 	return (cute_error_t){
 		.status_code = CUTE_SUCCESS,
 		.message = "Tests passed!"
 	};
 }
-

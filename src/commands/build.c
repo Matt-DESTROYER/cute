@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "../tools/tools.h"
+#include "../tools/process.h"
 #include "fetch.h"
 #include "../error.h"
 
@@ -33,30 +34,49 @@ cute_error_t build(int argc, char* argv[]) {
 	fetch_packages_from_ini(cute_ini);
 	free(cute_ini);
 
-	int exit_code;
+	process_options_t prepare = {
+		.executable = "cmake",
+		.arguments = PROCESS_ARGS(
+			"-S", ".",
+			"-B", "build",
+			release
+				? "-DCMAKE_BUILD_TYPE=Release"
+				: "-DCMAKE_BUILD_TYPE=Debug",
+			"-DBUILD_TESTING=OFF"
+		),
+		.working_directory = project_root
+	};
 
-	char* prepare = format("cmake -S \"%s\" -B \"%s/build\" -DCMAKE_BUILD_TYPE=%s -DBUILD_TESTING=OFF",
-		project_root, project_root, release ? RELEASE : DEBUG);
-	exit_code = system(prepare);
-	free(prepare);
-	if (exit_code != 0) {
+	process_result_t result;
+
+	if (process_runv(&prepare, &result) != PROCESS_SUCCESS
+			|| !result.exited
+			|| result.exit_code != 0) {
+		free(project_root);
+		return (cute_error_t){
+			.status_code = CUTE_ERROR_BUILD,
+			.message = "CMake configuration error!"
+		};
+	}
+
+	process_options_t build = {
+		.executable = "cmake",
+		.arguments = PROCESS_ARGS(
+			"--build", "build",
+			"--config", release ? "Release" : "Debug"
+		),
+		.working_directory = project_root
+	};
+
+	if (process_runv(&build, &result) != PROCESS_SUCCESS
+			|| !result.exited
+			|| result.exit_code != 0) {
 		free(project_root);
 		return (cute_error_t){
 			.status_code = CUTE_ERROR_BUILD,
 			.message = "CMake build error!"
 		};
 	}
-
-	char* build = format("cmake --build \"%s/build\" --config %s",
-		project_root, release ? RELEASE : DEBUG);
-	exit_code = system(build);
-	free(build);
-	free(project_root);
-	if (exit_code != 0)
-		return (cute_error_t){
-			.status_code = CUTE_ERROR_BUILD,
-			.message = "CMake build error!"
-		};
 
 	return (cute_error_t){
 		.status_code = CUTE_SUCCESS,

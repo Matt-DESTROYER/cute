@@ -22,7 +22,7 @@ typedef struct {
 
 typedef struct {
 	const char* executable;
-	const char** arguments;
+	const char* const* arguments;
 	const char* working_directory;
 } process_options_t;
 

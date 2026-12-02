@@ -1,20 +1,13 @@
 #include <file-io.h>
-
-#include "tools.h"
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
+#include <time.h>
 
-#if __WINDOWS
-	#include <windows.h>
-#else
-	#include <spawn.h>
-	#include <sys/wait.h>
+#include "tools.h"
 
-	extern char** environ;
-#endif
+#include "process.h"
 
 size_t slice_until(const char* string, char until) {
 	size_t i = 0;
@@ -115,94 +108,34 @@ bool fetch_package(char* repo_url, char* package_name, char* location, char* ver
 		return true;
 	}
 
-#if __WINDOWS
-	STARTUPINFOA si;
-	PROCESS_INFORMATION pi;
-	ZeroMemory(&si, sizeof(si));
-	si.cb = sizeof(si);
-	ZeroMemory(&pi, sizeof(pi));
+	char* branch = version != NULL
+		? format("v%s", version)
+		: NULL;
+	
+	const char* unversioned_args[] = {
+		"clone", "--depth", "1", "-q",
+		repo_url, package_folder, NULL
+	};
 
-	char* command;
-	if (version == NULL) {
-		command = format("git clone --depth 1 -q \"%s\" \"%s\"", repo_url, package_folder);
-	} else {
-		command = format("git clone --depth 1 --branch v%s -q \"%s\" \"%s\"", version, repo_url, package_folder);
-	}
+	const char* versioned_args[] = {
+		"clone", "--depth", "1", "--branch", branch, "-q",
+		repo_url, package_folder, NULL
+	};
 
-	if (!CreateProcessA(
-		NULL, // parse application from command line args
-		command, // command line args
-		NULL, // process handle
-		NULL, // thread handle
-		FALSE, // set handle inheritance false
-		0, // no creation flags
-		NULL, // use parent's environment block
-		NULL, // use parent's starting directory
-		&si,
-		&pi
-	)) {
-		free(command);
+	process_options_t options = {
+		.executable = "git",
+		.arguments = version != NULL
+			? versioned_args
+			: unversioned_args
+	};
 
-		WaitForSingleObject(pi.hProcess, INFINITE);
+	process_result_t result;
+	process_error_t error = process_runv(&options, &result);
 
-		DWORD exit_code;
-		if (GetExitCodeProcess(pi.hProcess, &exit_code)) {
-			exit_code = (int)exit_code;
-			
-			CloseHandle(pi.hProcess);
-			CloseHandle(pi.hThread);
-
-			free(package_folder);
-
-			return exit_code == 0;
-		}
-
-		CloseHandle(pi.hProcess);
-		CloseHandle(pi.hThread);
-	} else {
-		free(command);
-		free(package_folder);
-		return 1;
-	}
-#else
-	pid_t pid;
-	int status;
-
-	if (version == NULL) {
-		char* argv[] = {
-			"git", "clone", "--depth", "1", "-q",
-			repo_url, package_folder, NULL
-		};
-
-		if (posix_spawnp(&pid, "git", NULL, NULL, argv, environ) == 0) {
-			waitpid(pid, &status, 0);
-			if (WIFEXITED(status)) {
-				free(package_folder);
-				return WEXITSTATUS(status) == 0;
-			}
-		}
-	} else {
-		char* branch = format("v%s", version);
-
-		char* argv[] = {
-			"git", "clone", "--depth", "1", "--branch", branch, "-q",
-			repo_url, package_folder, NULL
-		};
-
-		if (posix_spawnp(&pid, "git", NULL, NULL, argv, environ) == 0) {
-			waitpid(pid, &status, 0);
-			if (WIFEXITED(status)) {
-				free(branch);
-				free(package_folder);
-				return WEXITSTATUS(status) == 0;
-			}
-		}
-
-		free(branch);
-	}
-#endif
-
+	free(branch);
 	free(package_folder);
 
-	return 1;
+	return error == PROCESS_SUCCESS
+		&& result.exited
+		&& result.exit_code == 0;
 }
