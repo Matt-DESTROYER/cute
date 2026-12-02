@@ -9,9 +9,9 @@
 
 typedef struct dependency_graph_node {
 	const char* package;
-	list_t available_versions;
+	list_t/*<semver_t>*/ available_versions;
 
-	list_t dependencies;
+	list_t/*<size_t>*/ dependencies;
 
 	bool resolved;
 	semver_t version;
@@ -22,10 +22,22 @@ typedef struct dependency {
 	cute_version_t requirement;
 } dependency_t;
 
+typedef struct dependency_register_node {
+	size_t id;
+	dependency_graph_node_t* node;
+} dependency_register_node_t;
+
 typedef struct dependency_graph {
+	list_t/*<dependency_register_node_t>*/ node_register;
+
 	bool (*node_equal)(void*, void*);
-	list_t dependencies;
+	list_t/*<dependency_t>*/ dependencies;
 } dependency_graph_t;
+
+typedef struct dependency_graph_add_package_result {
+	bool success;
+	size_t id;
+} dependency_graph_add_package_result_t;
 
 dependency_graph_t dependency_graph_new();
 void dependency_graph_add_dep(dependency_graph_t* graph, const char* package, const char* deps[], size_t dep_count);

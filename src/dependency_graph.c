@@ -1,10 +1,10 @@
 #include "dependency_graph.h"
 
+#include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
 
 #include "tools/list.h"
-#include "tools/queue.h"
 
 // match dependencies by package
 bool dependency_equal(void* dep1, void* dep2) {
@@ -37,22 +37,49 @@ dependency_graph_t dependency_graph_new() {
 	};
 }
 
-// WIP
-void dependency_graph_add_dep(dependency_graph_t* graph, const char* package, const char* deps[], size_t dep_count) {
-	// BFS to locate node if pre-existing
-	/*
-	queue_t deps_to_search;
+dependency_register_node_t* dependency_register_node(dependency_graph_t* graph, const char* package) {
+	if (graph == NULL || package == NULL)
+		return NULL;
 
-	list_t* dependencies = graph->dependencies;
-	list_iter_t deps_iter = list_iter(dependencies);
+	dependency_graph_node_t* node = (dependency_graph_node_t*)malloc(sizeof (dependency_graph_node_t));
+	if (node == NULL)
+		return NULL;
+	*node = dependency_graph_node_new(package);
 
-	while (!list_iter_finished(&deps_iter)) {
-		dependency_graph_node_t* node = list_iter_data(&deps_iter);
-		if (strcmp(node->package, package)) {
-			return;
-		}
+	dependency_register_node_t* registration = (dependency_register_node_t*)malloc(sizeof(dependency_register_node_t));
+	if (registration == NULL)
+		return NULL;
 
-		list_iter_next(&deps_iter);
+	registration->node = node;
+	registration->id = graph->node_register.length;
+	list_append(&graph->node_register, registration);
+}
+
+dependency_graph_add_package_result_t dependency_graph_add_package(dependency_graph_t* graph, const char* package) {
+	if (graph == NULL || package == NULL)
+		return (dependency_graph_add_package_result_t){
+			.success = false,
+			.id = 0
+		};
+
+	list_iter_t reg_iter = list_iter(&graph->node_register);
+	while (!list_iter_finished(&reg_iter)) {
+		if (
+			strcmp(
+				package,
+				((dependency_register_node_t*)list_iter_data(&reg_iter))->node->package
+			) == 0
+		)
+			return (dependency_graph_add_package_result_t){
+				.success = true,
+				.id = ((dependency_register_node_t*)list_iter_data(&reg_iter))->id
+			};
+
+		list_iter_next(&reg_iter);
 	}
-	*/
+
+	return (dependency_graph_add_package_result_t){
+		.success = true,
+		.id = dependency_register_node(graph, package)->id
+	};
 }
