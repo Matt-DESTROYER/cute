@@ -169,10 +169,7 @@ cute_error_t test(int argc, char* argv[]) {
 		}
 		tests_buffer[tests_buffer_idx] = '\0';
 
-		tests_regex = format(
-			"^(%s)$",
-			project_root, tests_buffer
-		);
+		tests_regex = format("^(%s)$", tests_buffer);
 		free(tests_buffer);
 	}
 
@@ -193,7 +190,11 @@ cute_error_t test(int argc, char* argv[]) {
 		.working_directory = build_directory
 	};
 
+	if (tests.length > 0)
+		free(tests_regex);
 	list_free(&tests);
+	free(build_directory);
+	free(project_root);
 
 	if (process_runv(&run_tests, &result) != PROCESS_SUCCESS
 			|| !result.exited
@@ -202,10 +203,6 @@ cute_error_t test(int argc, char* argv[]) {
 			.status_code = CUTE_ERROR_BUILD,
 			.message = "CTest tests error!"
 		};
-
-	free(build_directory);
-	free(tests_regex);
-	free(project_root);
 
 	return (cute_error_t){
 		.status_code = CUTE_SUCCESS,
