@@ -21,8 +21,8 @@ static size_t http_get_write_callback(void* contents, size_t size, size_t nmemb,
 	return total_bytes;
 }
 
-http_get_result_t http_get(const char* url) {
-	http_get_result_t result = (http_get_result_t){
+http_result_t http_get(const char* url) {
+	http_result_t result = (http_result_t){
 		.request_sent = false,
 		.http_code = 0,
 		.data = (http_buffer_t){
@@ -72,13 +72,13 @@ http_get_result_t http_get(const char* url) {
 	return result;
 }
 
-void http_get_cleanup(http_get_result_t* result) {
+void http_get_cleanup(http_result_t* result) {
 	if (result == NULL)
 		return;
 
 	free(result->data.buffer);
 
-	*result = (http_get_result_t){
+	*result = (http_result_t){
 		.request_sent = false,
 		.http_code = 0,
 		.data = (http_buffer_t){
