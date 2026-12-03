@@ -6,8 +6,8 @@
 #include <string.h>
 
 #include "../tools/tools.h"
-#include "../tools/process.h"
-#include "../tools/list.h"
+#include "../tools/process/process.h"
+#include "../tools/list/list.h"
 #include "fetch.h"
 #include "../error.h"
 

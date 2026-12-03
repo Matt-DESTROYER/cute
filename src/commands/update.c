@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "../tools/list.h"
+#include "../tools/list/list.h"
 #include "../error.h"
 #include "../cli-package.h"
 

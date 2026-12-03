@@ -7,7 +7,7 @@
 
 #include "tools.h"
 
-#include "process.h"
+#include "process/process.h"
 
 size_t slice_until(const char* string, char until) {
 	size_t i = 0;
