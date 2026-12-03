@@ -45,9 +45,16 @@ http_get_result_t http_get(const char* url) {
 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, http_get_write_callback);
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void*)&result.data);
 
+	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
+	curl_easy_setopt(curl, CURLOPT_TIMEOUT, 30L);
+
 	CURLcode curl_result = curl_easy_perform(curl);
-	if (curl_result != CURLE_OK)
+	if (curl_result != CURLE_OK) {
+		curl_easy_cleanup(curl);
+		free(result.data.buffer);
 		return result;
+	}
 
 	result.request_sent = true;
 
@@ -56,6 +63,11 @@ http_get_result_t http_get(const char* url) {
 	result.http_code = (size_t)http_code;
 
 	curl_easy_cleanup(curl);
+
+	if (result.data.size == 0) {
+		free(result.data.buffer);
+		result.data.buffer = NULL;
+	}
 
 	return result;
 }
