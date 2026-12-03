@@ -5,6 +5,7 @@ A (somewhat opinionated) mini package manager for C!
 ## Dependencies
 - git
 - cmake
+- CURL
 - A C compiler (C11)
 
 ## Installation

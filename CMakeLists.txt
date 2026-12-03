@@ -42,6 +42,9 @@ if(IS_ROOT_PROJECT)
 
         set(CUTE_TARGET ${PROJECT_NAME})
 
+        find_package(CURL REQUIRED)
+        target_link_libraries(${CUTE_TARGET} PRIVATE CURL::libcurl)
+
         if(PACKAGE_TARGETS)
                 target_link_libraries(${CUTE_TARGET} PRIVATE ${PACKAGE_TARGETS})
         endif()

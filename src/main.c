@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <curl/curl.h>
 
 #include "version.h"
 #include "error.h"
@@ -19,6 +20,12 @@ int main(int argc, char* argv[]) {
 	if (argc == 1) {
 		printf("No arguments supplied... doing nothing!\n");
 		return EXIT_SUCCESS;
+	}
+
+	CURLcode curl_res = curl_global_init(CURL_GLOBAL_ALL);
+	if (curl_res != CURLE_OK) {
+		printf("Failed to initialise CURL...");
+		return EXIT_FAILURE;
 	}
 
 	// handle actual command
@@ -55,6 +62,7 @@ int main(int argc, char* argv[]) {
 	} else if (strcmp(argv[1], "fetch") == 0) {
 		char* project_root = file_root_by_file("Cute.ini");
 		if (project_root == NULL) {
+			curl_global_cleanup();
 			printf("Not a Cute project...\n");
 			return EXIT_SUCCESS;
 		}
@@ -71,6 +79,8 @@ int main(int argc, char* argv[]) {
 			.message = ""
 		};
 	}
+
+	curl_global_cleanup();
 
 	if (err.status_code != CUTE_SUCCESS) {
 		printf("Error: %s\n", err.message);
