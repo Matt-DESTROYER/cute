@@ -91,7 +91,7 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 
 			queue_enqueue(&packages, package);
 
-			package_deps_iter = ini_table_next(deps_iter);
+			package_deps_iter = ini_table_next(package_deps_iter);
 		}
 	}
 
