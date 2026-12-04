@@ -64,6 +64,8 @@ http_result_t http_get(const char* url, http_headers_t headers) {
 		return result;
 	}
 
+	// TODO: move this into http_headers, this doesn't need to be here
+	// also enables http_headers_add later
 	struct curl_slist* curl_headers = NULL;
 	for (size_t i = 0; i < headers.count; i++) {
 		const char* name = headers.items[i].name;
