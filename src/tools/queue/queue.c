@@ -1,7 +1,8 @@
 #include "queue.h"
 
-#include <stddef.h>
 #include <stdlib.h>
+#include <stddef.h>
+#include <stdbool.h>
 
 queue_t queue_new() {
 	return (queue_t){
@@ -63,6 +64,10 @@ void* queue_dequeue(queue_t* queue) {
 	queue->length--;
 
 	return data;
+}
+
+bool queue_is_empty(queue_t* queue) {
+	return queue->length == 0;
 }
 
 void queue_empty(queue_t* queue) {

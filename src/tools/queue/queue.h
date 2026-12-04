@@ -2,6 +2,7 @@
 #define QUEUE_H
 
 #include <stddef.h>
+#include <stdbool.h>
 
 typedef struct queue_node queue_node_t;
 struct queue_node {
@@ -18,7 +19,8 @@ typedef struct queue {
 queue_t queue_new();
 void queue_enqueue(queue_t* queue, void* data);
 void* queue_dequeue(queue_t* queue);
-void list_empty(queue_t* queue);
-void list_free(queue_t* queue);
+bool queue_is_empty(queue_t* queue);
+void queue_empty(queue_t* queue);
+void queue_free(queue_t* queue);
 
 #endif
