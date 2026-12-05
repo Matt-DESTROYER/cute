@@ -25,6 +25,8 @@ if(IS_ROOT_PROJECT)
         add_library(${PROJECT_NAME} STATIC ${SRC})
     endif()
 
+    set(CUTE_TARGET ${PROJECT_NAME})
+
     set(CUTE_DEPENDENCIES_FILE
         "${CMAKE_BINARY_DIR}/CuteDependencies.cmake"
     )
@@ -32,8 +34,6 @@ if(IS_ROOT_PROJECT)
     if(EXISTS "${CUTE_DEPENDENCIES_FILE}")
         include("${CUTE_DEPENDENCIES_FILE}")
     endif()
-
-    set(CUTE_TARGET ${PROJECT_NAME})
 
     find_package(CURL REQUIRED)
     target_link_libraries(${CUTE_TARGET} PRIVATE CURL::libcurl)

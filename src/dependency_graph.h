@@ -1,8 +1,8 @@
 #ifndef DEPENDENCY_TREE_H
 #define DEPENDENCY_TREE_H
 
-#include <semver.h>
-#include <cute-version.h>
+#include "./tmp/semver.h"
+#include "./tmp/cute-version.h"
 
 #include "tools/list/list.h"
 
