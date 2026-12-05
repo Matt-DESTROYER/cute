@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <wchar.h>
 
-static wchar_t* utf8_to_wide(char* string) {
+static wchar_t* utf8_to_wide(const char* string) {
 	if (string == NULL)
 		return NULL;
 
@@ -101,7 +101,7 @@ static bool append_argument(
 	const wchar_t* argument
 ) {
 	bool needs_quotes = argument[0] == '\0'
-		|| wcspbrk(argument, " \t\n\v\"") != NULL;
+		|| wcspbrk(argument, L" \t\n\v\"") != NULL;
 
 	if (!needs_quotes) {
 		return append_wide(
@@ -113,7 +113,7 @@ static bool append_argument(
 		);
 	}
 
-	if (!append_wide(buffer, length, capacity, "\"", 1))
+	if (!append_wide(buffer, length, capacity, L"\"", 1))
 		return false;
 
 	const wchar_t* cursor = argument;
@@ -128,24 +128,24 @@ static bool append_argument(
 
 		if (*cursor == '"') {
 			for (size_t i = 0; i < backslashes * 2 + 1; ++i) {
-				if (!append_wide(buffer, length, capacity, "\\", 1))
+				if (!append_wide(buffer, length, capacity, L"\\", 1))
 					return false;
 			}
 
-			if (!append_wide(buffer, length, capacity, "\"", 1))
+			if (!append_wide(buffer, length, capacity, L"\"", 1))
 				return false;
 
 			++cursor;
 		} else if (*cursor == '\0') {
 			for (size_t i = 0; i < backslashes * 2; ++i) {
-				if (!append_wide(buffer, length, capacity, "\\", 1))
+				if (!append_wide(buffer, length, capacity, L"\\", 1))
 					return false;
 			}
 
 			break;
 		} else {
 			for (size_t i = 0; i < backslashes; ++i) {
-				if (!append_wide(buffer, length, capacity, "\\", 1))
+				if (!append_wide(buffer, length, capacity, L"\\", 1))
 					return false;
 			}
 
@@ -156,7 +156,7 @@ static bool append_argument(
 		}
 	}
 
-	return append_wide(buffer, length, capacity, "\"", 1);
+	return append_wide(buffer, length, capacity, L"\"", 1);
 }
 
 static wchar_t* build_command_line(
@@ -183,7 +183,7 @@ static wchar_t* build_command_line(
 			}
 
 			bool success =
-				append_wide(&buffer, &length, &capacity, " ", 1)
+				append_wide(&buffer, &length, &capacity, L" ", 1)
 				&& append_argument(
 					&buffer, &length, &capacity, argument
 				);
