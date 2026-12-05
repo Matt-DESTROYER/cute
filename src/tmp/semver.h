@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 #include <stdbool.h>
-#include <copt.h>
+#include "copt.h"
 
 #define SEMVER_DOT            '.'
 #define SEMVER_PRERELEASE_SYM '-'
