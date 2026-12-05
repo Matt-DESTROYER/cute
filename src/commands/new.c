@@ -55,6 +55,8 @@ if(IS_ROOT_PROJECT)\n\
         add_library(${PROJECT_NAME} STATIC ${SRC})\n\
     endif()\n\
 \n\
+    set(CUTE_TARGET ${PROJECT_NAME})\n\
+\n\
     set(CUTE_DEPENDENCIES_FILE\n\
         \"${CMAKE_BINARY_DIR}/CuteDependencies.cmake\"\n\
     )\n\
@@ -62,8 +64,6 @@ if(IS_ROOT_PROJECT)\n\
     if(EXISTS \"${CUTE_DEPENDENCIES_FILE}\")\n\
         include(\"${CUTE_DEPENDENCIES_FILE}\")\n\
     endif()\n\
-\n\
-    set(CUTE_TARGET ${PROJECT_NAME})\n\
 \n\
     if(BUILD_TESTING AND NOT EXISTS \"${CMAKE_CURRENT_SOURCE_DIR}/src/main.c\")\n\
         target_include_directories(${CUTE_TARGET} PUBLIC\n\
