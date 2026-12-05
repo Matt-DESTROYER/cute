@@ -82,15 +82,16 @@ jobs:
 
     - name: Build
       shell: bash
-      run: if ! ./previous-release/cute build --release; then
-            echo "Cute build failed. Running CMake directly to expose the error..."
+      run: |
+        if ! ./previous-release/cute build --release; then
+          echo "Cute build failed. Running CMake directly to expose the error..."
 
-            cmake -S . -B build \
-              -DCMAKE_BUILD_TYPE=Release \
-              -DBUILD_TESTING=OFF
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=OFF
 
-            exit 1
-          fi
+          exit 1
+        fi
 
     - name: Prepare artifact directory
       shell: bash
