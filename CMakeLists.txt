@@ -19,6 +19,12 @@ endif()
 if(IS_ROOT_PROJECT)
     include(CTest)
 
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
+        add_executable(${PROJECT_NAME} ${SRC})
+    else()
+        add_library(${PROJECT_NAME} STATIC ${SRC})
+    endif()
+
     set(CUTE_DEPENDENCIES_FILE
         "${CMAKE_BINARY_DIR}/CuteDependencies.cmake"
     )
@@ -27,13 +33,10 @@ if(IS_ROOT_PROJECT)
         include("${CUTE_DEPENDENCIES_FILE}")
     endif()
 
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
-        add_executable(${PROJECT_NAME} ${SRC})
-    else()
-        add_library(${PROJECT_NAME} STATIC ${SRC})
-    endif()
-
     set(CUTE_TARGET ${PROJECT_NAME})
+
+    find_package(CURL REQUIRED)
+    target_link_libraries(${CUTE_TARGET} PRIVATE CURL::libcurl)
 
     if(TARGET Cute::Dependencies)
         target_link_libraries(${CUTE_TARGET} PRIVATE Cute::Dependencies)

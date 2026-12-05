@@ -49,18 +49,18 @@ endif()\n\
 if(IS_ROOT_PROJECT)\n\
     include(CTest)\n\
 \n\
+    if(EXISTS \"${CMAKE_CURRENT_SOURCE_DIR}/src/main.c\")\n\
+        add_executable(${PROJECT_NAME} ${SRC})\n\
+    else()\n\
+        add_library(${PROJECT_NAME} STATIC ${SRC})\n\
+    endif()\n\
+\n\
     set(CUTE_DEPENDENCIES_FILE\n\
         \"${CMAKE_BINARY_DIR}/CuteDependencies.cmake\"\n\
     )\n\
 \n\
     if(EXISTS \"${CUTE_DEPENDENCIES_FILE}\")\n\
         include(\"${CUTE_DEPENDENCIES_FILE}\")\n\
-    endif()\n\
-\n\
-    if(EXISTS \"${CMAKE_CURRENT_SOURCE_DIR}/src/main.c\")\n\
-        add_executable(${PROJECT_NAME} ${SRC})\n\
-    else()\n\
-        add_library(${PROJECT_NAME} STATIC ${SRC})\n\
     endif()\n\
 \n\
     set(CUTE_TARGET ${PROJECT_NAME})\n\
