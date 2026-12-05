@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
-#include <copt.h>
+#include "copt.h"
 
 #include "semver.h"
 #include "cute-version.h"

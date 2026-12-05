@@ -2,7 +2,7 @@
 #define CUTE_VERSION_H
 
 #include <stdbool.h>
-#include <copt.h>
+#include "copt.h"
 
 #include "semver.h"
 
