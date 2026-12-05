@@ -1,137 +1,68 @@
 $ErrorActionPreference = "Stop"
 
-$RepoUrl = "https://github.com/Matt-DESTROYER/cute.git"
+$Repo = "Matt-DESTROYER/cute"
+$ReleaseUrl = "https://github.com/$Repo/releases/latest/download"
 
-$SourceDir = $null
-$TempSourceDir = $null
-$BuildDir = $null
+function Get-CuteAsset {
+    $Architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
 
-function Cleanup {
-    if ($null -ne $BuildDir -and (Test-Path $BuildDir)) {
-        try {
-            Remove-Item -Recurse -Force $BuildDir -ErrorAction SilentlyContinue
+    switch ($Architecture) {
+        "X64" {
+            return "cute-windows-x64.zip"
         }
-        catch {
-            # The build directory is temporary, so failure to clean it up
-            # should not make an otherwise successful installation fail.
-        }
-    }
-
-    if ($null -ne $TempSourceDir -and (Test-Path $TempSourceDir)) {
-        try {
-            Remove-Item -Recurse -Force $TempSourceDir -ErrorAction SilentlyContinue
-        }
-        catch {
-            # Same reasoning as above.
+        default {
+            throw "Unsupported Windows architecture: $Architecture. The published Windows release currently supports x86-64 only."
         }
     }
 }
 
+$TempDir = Join-Path $env:TEMP ("cute-install-" + [Guid]::NewGuid())
+$InstallBinDir = Join-Path $env:LOCALAPPDATA "cute\bin"
+$InstallPath = Join-Path $InstallBinDir "cute.exe"
+$StagedPath = Join-Path $InstallBinDir "cute.new.exe"
+
 try {
     # -----------------------------------------------------------------------
-    # Check prerequisites
+    # Select release asset
     # -----------------------------------------------------------------------
 
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-        throw "git is required but was not found in PATH."
-    }
+    $Asset = Get-CuteAsset
+    $ArchivePath = Join-Path $TempDir $Asset
+    $DownloadUrl = "$ReleaseUrl/$Asset"
 
-    if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
-        throw "cmake is required but was not found in PATH."
-    }
+    New-Item -ItemType Directory -Force -Path $TempDir | Out-Null
 
     # -----------------------------------------------------------------------
-    # Find source
+    # Download and extract
     # -----------------------------------------------------------------------
 
-    if (Test-Path "CMakeLists.txt") {
-        $SourceDir = (Get-Location).Path
+    Write-Host "Downloading the latest Cute release ($Asset)..."
 
-        Write-Host "Using cute repository in current directory."
+    Invoke-WebRequest `
+        -Uri $DownloadUrl `
+        -OutFile $ArchivePath
+
+    Write-Host "Extracting Cute..."
+
+    Expand-Archive `
+        -LiteralPath $ArchivePath `
+        -DestinationPath $TempDir `
+        -Force
+
+    $ExtractedPath = Join-Path $TempDir "cute.exe"
+
+    if (-not (Test-Path -LiteralPath $ExtractedPath -PathType Leaf)) {
+        throw "The release archive did not contain the expected cute.exe executable."
     }
-    elseif (Test-Path "cute/CMakeLists.txt") {
-        $SourceDir = (Resolve-Path "cute").Path
-
-        Write-Host "Using cute repository in ./cute."
-    }
-    else {
-        $TempSourceDir = Join-Path `
-            $env:TEMP `
-            ("cute-source-" + [Guid]::NewGuid())
-
-        New-Item `
-            -ItemType Directory `
-            -Force `
-            -Path $TempSourceDir | Out-Null
-
-        Write-Host "Downloading cute..."
-
-        git clone `
-            --depth 1 `
-            $RepoUrl `
-            (Join-Path $TempSourceDir "cute")
-
-        $SourceDir = Join-Path $TempSourceDir "cute"
-    }
-
-    # -----------------------------------------------------------------------
-    # Build
-    # -----------------------------------------------------------------------
-
-    # Keep the build directory separate from the source tree.
-    #
-    # This means:
-    #   - An existing checkout's build directory is untouched.
-    #   - A temporary clone does not contain its build directory.
-    #   - Visual Studio generators do not put build outputs underneath the
-    #     temporary source directory.
-    $BuildDir = Join-Path `
-        $env:TEMP `
-        ("cute-build-" + [Guid]::NewGuid())
-
-    New-Item `
-        -ItemType Directory `
-        -Force `
-        -Path $BuildDir | Out-Null
-
-    Write-Host "Building cute..."
-
-    cmake `
-        -S $SourceDir `
-        -B $BuildDir
-
-    cmake `
-        --build $BuildDir `
-        --config Release
 
     # -----------------------------------------------------------------------
     # Install
     # -----------------------------------------------------------------------
 
-    $InstallPrefix = Join-Path $env:LOCALAPPDATA "cute"
-    $InstallBinDir = Join-Path $InstallPrefix "bin"
+    New-Item -ItemType Directory -Force -Path $InstallBinDir | Out-Null
 
-    Write-Host "Installing cute..."
-
-    New-Item `
-        -ItemType Directory `
-        -Force `
-        -Path $InstallBinDir | Out-Null
-
-    cmake `
-        --install $BuildDir `
-        --config Release `
-        --prefix $InstallPrefix
-
-    # -----------------------------------------------------------------------
-    # Verify installation
-    # -----------------------------------------------------------------------
-
-    $CutePath = Join-Path $InstallBinDir "cute.exe"
-
-    if (-not (Test-Path $CutePath)) {
-        throw "cute.exe was not found after installation at: $CutePath"
-    }
+    Copy-Item -LiteralPath $ExtractedPath -Destination $StagedPath -Force
+    Move-Item -LiteralPath $StagedPath -Destination $InstallPath -Force
 
     # -----------------------------------------------------------------------
     # Configure PATH
@@ -139,16 +70,27 @@ try {
 
     $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
 
-    if ($null -eq $UserPath) {
-        $UserPath = ""
+    if ([string]::IsNullOrWhiteSpace($UserPath)) {
+        $PathEntries = @()
+    }
+    else {
+        $PathEntries = @($UserPath -split ';' | Where-Object { $_ -ne "" })
     }
 
-    $PathEntries = @(
-        $UserPath -split ';' |
-        Where-Object { $_ -ne "" }
-    )
+    $PathAlreadyExists = $false
 
-    if ($PathEntries -notcontains $InstallBinDir) {
+    foreach ($Entry in $PathEntries) {
+        if ([string]::Equals(
+            $Entry.TrimEnd('\'),
+            $InstallBinDir.TrimEnd('\'),
+            [StringComparison]::OrdinalIgnoreCase
+        )) {
+            $PathAlreadyExists = $true
+            break
+        }
+    }
+
+    if (-not $PathAlreadyExists) {
         $PathEntries += $InstallBinDir
 
         [Environment]::SetEnvironmentVariable(
@@ -164,15 +106,7 @@ try {
     }
 
     # Update PATH for this PowerShell process.
-    #
-    # This affects the installer process itself, but cannot modify the
-    # environment of the parent PowerShell that launched this script.
-    $CurrentPathEntries = @(
-        $env:Path -split ';' |
-        Where-Object { $_ -ne "" }
-    )
-
-    if ($CurrentPathEntries -notcontains $InstallBinDir) {
+    if (($env:Path -split ';') -notcontains $InstallBinDir) {
         $env:Path = "$InstallBinDir;$env:Path"
     }
 
@@ -181,15 +115,17 @@ try {
     # -----------------------------------------------------------------------
 
     Write-Host ""
-    Write-Host "cute has been installed successfully."
-    Write-Host "Location: $CutePath"
+    Write-Host "Cute has been installed successfully."
+    Write-Host "Location: $InstallPath"
     Write-Host ""
     Write-Host "Open a new terminal for the PATH change to take effect."
-    Write-Host ""
-    Write-Host "To use cute immediately in this PowerShell session, run:"
-    Write-Host '  $env:Path = [Environment]::GetEnvironmentVariable("Path", "User")'
 }
 finally {
-    Cleanup
-}
+    if (Test-Path -LiteralPath $TempDir) {
+        Remove-Item -LiteralPath $TempDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
 
+    if (Test-Path -LiteralPath $StagedPath) {
+        Remove-Item -LiteralPath $StagedPath -Force -ErrorAction SilentlyContinue
+    }
+}
