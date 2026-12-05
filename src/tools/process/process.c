@@ -240,6 +240,12 @@ static process_error_t process_run(
 
 	startup_info.cb = sizeof(startup_info);
 
+	startup_info.dwFlags |= STARTF_USESTDHANDLES;
+
+	startup_info.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+	startup_info.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
+	startup_info.hStdError = GetStdHandle(STD_Error_HANDLE);
+
 	BOOL created = CreateProcessW(
 		executable,
 		command_line,
