@@ -65,10 +65,6 @@ if(IS_ROOT_PROJECT)\n\
 \n\
     set(CUTE_TARGET ${PROJECT_NAME})\n\
 \n\
-    if(TARGET Cute::Dependencies)\n\
-        target_link_libraries(${CUTE_TARGET} PRIVATE Cute::Dependencies)\n\
-    endif()\n\
-\n\
     if(BUILD_TESTING AND NOT EXISTS \"${CMAKE_CURRENT_SOURCE_DIR}/src/main.c\")\n\
         target_include_directories(${CUTE_TARGET} PUBLIC\n\
             \"${CMAKE_CURRENT_SOURCE_DIR}/src\"\n\

@@ -38,10 +38,6 @@ if(IS_ROOT_PROJECT)
     find_package(CURL REQUIRED)
     target_link_libraries(${CUTE_TARGET} PRIVATE CURL::libcurl)
 
-    if(TARGET Cute::Dependencies)
-        target_link_libraries(${CUTE_TARGET} PRIVATE Cute::Dependencies)
-    endif()
-
     if(BUILD_TESTING AND NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
         target_include_directories(${CUTE_TARGET} PUBLIC
             "${CMAKE_CURRENT_SOURCE_DIR}/src"
