@@ -244,7 +244,7 @@ static process_error_t process_run(
 
 	startup_info.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
 	startup_info.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
-	startup_info.hStdError = GetStdHandle(STD_Error_HANDLE);
+	startup_info.hStdError = GetStdHandle(STD_ERROR_HANDLE);
 
 	BOOL created = CreateProcessW(
 		executable,
