@@ -93,6 +93,7 @@ http_result_t http_get(const char* url, http_headers_t headers) {
 		header[name_length] = ':';
 		header[name_length + 1] = ' ';
 		memcpy((char*)(header + name_length + 2), value, value_length);
+		header[name_length + value_length + 2] = '\0';
 
 		struct curl_slist* new_headers = curl_slist_append(curl_headers, header);
 		free(header);
@@ -107,13 +108,15 @@ http_result_t http_get(const char* url, http_headers_t headers) {
 	}
 
 	curl_easy_setopt(curl, CURLOPT_URL, url);
-	curl_easy_setopt(curl, CURLOPT_HEADER, curl_headers);
+	curl_easy_setopt(curl, CURLOPT_HTTPHEADER, curl_headers);
 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, http_get_write_callback);
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void*)&result.data);
 
 	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
 	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
 	curl_easy_setopt(curl, CURLOPT_TIMEOUT, 30L);
+
+	curl_slist_free_all(curl_headers);
 
 	CURLcode curl_result = curl_easy_perform(curl);
 	if (curl_result != CURLE_OK) {
