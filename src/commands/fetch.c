@@ -198,6 +198,10 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 		ini_cleanup(package_ini);
 	}
 
+	file_write(root_cmake_deps, buffer_data(&includes_buff), buffer_size(&includes_buff));
+	file_write(root_cmake_deps, buffer_data(&link_buff), buffer_size(&link_buff));
+	file_close(root_cmake_deps);
+
 	buffer_clean(&link_buff);
 	buffer_clean(&includes_buff);
 
@@ -205,10 +209,6 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 	free(project_root);
 
 	ini_cleanup(ini);
-
-	file_write(root_cmake_deps, buffer_data(&includes_buff), buffer_size(&includes_buff));
-	file_write(root_cmake_deps, buffer_data(&link_buff), buffer_size(&link_buff));
-	file_close(root_cmake_deps);
 
 	return (cute_error_t){
 		.status_code = CUTE_SUCCESS,
