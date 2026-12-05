@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
+#include "./tmp/semver.h"
+#include "./tmp/cute-version.h"
 
 #include "tools/list/list.h"
 
@@ -53,6 +55,8 @@ dependency_register_node_t* dependency_register_node(dependency_graph_t* graph, 
 	registration->node = node;
 	registration->id = graph->node_register.length;
 	list_append(&graph->node_register, registration);
+
+	return registration;
 }
 
 dependency_graph_add_package_result_t dependency_graph_add_package(dependency_graph_t* graph, const char* package) {

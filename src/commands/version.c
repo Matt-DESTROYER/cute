@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <limits.h>
 #include <stdint.h>
-#include <semver.h>
+#include "../tmp/semver.h"
+#include "../tmp/cute-version.h"
 
 #include "../tools/tools.h"
 #include "../ini/ini.h"
