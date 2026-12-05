@@ -17,7 +17,7 @@ typedef struct queue {
 } queue_t;
 
 queue_t queue_new();
-void queue_enqueue(queue_t* queue, void* data);
+bool queue_enqueue(queue_t* queue, void* data);
 void* queue_dequeue(queue_t* queue);
 bool queue_is_empty(queue_t* queue);
 void queue_empty(queue_t* queue);

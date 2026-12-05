@@ -26,13 +26,13 @@ void queue_node_free(queue_node_t* node) {
 	free(node);
 }
 
-void queue_enqueue(queue_t* queue, void* data) {
+bool queue_enqueue(queue_t* queue, void* data) {
 	if (queue == NULL)
-		return;
+		return false;
 
 	queue_node_t* node = queue_node_new();
 	if (node == NULL)
-		return;
+		return false;
 
 	node->data = data;
 
@@ -40,12 +40,14 @@ void queue_enqueue(queue_t* queue, void* data) {
 		queue->head = node;
 		queue->tail = node;
 		queue->length++;
-		return;
+		return true;
 	}
 
 	queue->tail->next = node;
 	queue->tail = node;
 	queue->length++;
+
+	return true;
 }
 
 void* queue_dequeue(queue_t* queue) {

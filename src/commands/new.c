@@ -37,108 +37,102 @@ set(CMAKE_C_STANDARD_REQUIRED ON)\n\
 set(CMAKE_C_EXTENSIONS OFF)\n\
 \n\
 file(GLOB_RECURSE SRC\n\
-	\"${CMAKE_CURRENT_SOURCE_DIR}/src/*.c\"\n\
+    \"${CMAKE_CURRENT_SOURCE_DIR}/src/*.c\"\n\
 )\n\
 \n\
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)\n\
-	set(IS_ROOT_PROJECT TRUE)\n\
+    set(IS_ROOT_PROJECT TRUE)\n\
 else()\n\
-	set(IS_ROOT_PROJECT FALSE)\n\
+    set(IS_ROOT_PROJECT FALSE)\n\
 endif()\n\
 \n\
 if(IS_ROOT_PROJECT)\n\
-	include(CTest)\n\
+    include(CTest)\n\
 \n\
-	file(GLOB installed_packages LIST_DIRECTORIES true\n\
-		\"${CMAKE_CURRENT_SOURCE_DIR}/.libraries/*\"\n\
-	)\n\
+    set(CUTE_DEPENDENCIES_FILE\n\
+        \"${CMAKE_BINARY_DIR}/CuteDependencies.cmake\"\n\
+    )\n\
 \n\
-	set(PACKAGE_TARGETS \"\")\n\
+    if(EXISTS \"${CUTE_DEPENDENCIES_FILE}\")\n\
+        include(\"${CUTE_DEPENDENCIES_FILE}\")\n\
+    endif()\n\
 \n\
-	foreach(package_dir ${installed_packages})\n\
-		if(IS_DIRECTORY \"${package_dir}\")\n\
-			add_subdirectory(\"${package_dir}\")\n\
+    if(EXISTS \"${CMAKE_CURRENT_SOURCE_DIR}/src/main.c\")\n\
+        add_executable(${PROJECT_NAME} ${SRC})\n\
+    else()\n\
+        add_library(${PROJECT_NAME} STATIC ${SRC})\n\
+    endif()\n\
 \n\
-			get_filename_component(target_name \"${package_dir}\" NAME)\n\
-			list(APPEND PACKAGE_TARGETS ${target_name})\n\
-		endif()\n\
-	endforeach()\n\
+    set(CUTE_TARGET ${PROJECT_NAME})\n\
 \n\
-	if(EXISTS \"${CMAKE_CURRENT_SOURCE_DIR}/src/main.c\")\n\
-		add_executable(${PROJECT_NAME} ${SRC})\n\
-	else()\n\
-		add_library(${PROJECT_NAME} STATIC ${SRC})\n\
-	endif()\n\
+    if(TARGET Cute::Dependencies)\n\
+        target_link_libraries(${CUTE_TARGET} PRIVATE Cute::Dependencies)\n\
+    endif()\n\
 \n\
-	set(CUTE_TARGET ${PROJECT_NAME})\n\
+    if(BUILD_TESTING AND NOT EXISTS \"${CMAKE_CURRENT_SOURCE_DIR}/src/main.c\")\n\
+        target_include_directories(${CUTE_TARGET} PUBLIC\n\
+            \"${CMAKE_CURRENT_SOURCE_DIR}/src\"\n\
+        )\n\
 \n\
-	if(PACKAGE_TARGETS)\n\
-		target_link_libraries(${CUTE_TARGET} PRIVATE ${PACKAGE_TARGETS})\n\
-	endif()\n\
+        file(GLOB_RECURSE TEST_FILES\n\
+            \"${CMAKE_CURRENT_SOURCE_DIR}/tests/*.c\"\n\
+        )\n\
 \n\
-	if(BUILD_TESTING AND NOT EXISTS \"${CMAKE_CURRENT_SOURCE_DIR}/src/main.c\")\n\
-		target_include_directories(${CUTE_TARGET} PUBLIC\n\
-			\"${CMAKE_CURRENT_SOURCE_DIR}/src\"\n\
-		)\n\
+        foreach(TEST_FILE ${TEST_FILES})\n\
+            file(RELATIVE_PATH TEST_NAME\n\
+                \"${CMAKE_CURRENT_SOURCE_DIR}/tests\"\n\
+                \"${TEST_FILE}\"\n\
+            )\n\
 \n\
-		file(GLOB_RECURSE TEST_FILES\n\
-			\"${CMAKE_CURRENT_SOURCE_DIR}/tests/*.c\"\n\
-		)\n\
+            string(REGEX REPLACE \"[.]c$\" \"\" TEST_NAME \"${TEST_NAME}\")\n\
+            string(REPLACE \"/\" \"_\" TEST_TARGET_NAME \"${TEST_NAME}\")\n\
 \n\
-		foreach(TEST_FILE ${TEST_FILES})\n\
-			file(RELATIVE_PATH TEST_NAME\n\
-				\"${CMAKE_CURRENT_SOURCE_DIR}/tests\"\n\
-				\"${TEST_FILE}\"\n\
-			)\n\
+            set(TEST_TARGET \"${PROJECT_NAME}_test_${TEST_TARGET_NAME}\")\n\
 \n\
-			string(REGEX REPLACE \"[.]c$\" \"\" TEST_NAME \"${TEST_NAME}\")\n\
-			string(REPLACE \"/\" \"_\" TEST_TARGET_NAME \"${TEST_NAME}\")\n\
+            add_executable(${TEST_TARGET} \"${TEST_FILE}\")\n\
 \n\
-			set(TEST_TARGET \"${PROJECT_NAME}_test_${TEST_TARGET_NAME}\")\n\
+            target_link_libraries(${TEST_TARGET} PRIVATE ${CUTE_TARGET})\n\
 \n\
-			add_executable(${TEST_TARGET} \"${TEST_FILE}\")\n\
+            if(TARGET Cute::Dependencies)\n\
+                target_link_libraries(${TEST_TARGET} PRIVATE Cute::Dependencies)\n\
+            endif()\n\
 \n\
-			target_link_libraries(${TEST_TARGET} PRIVATE\n\
-				${CUTE_TARGET}\n\
-				${PACKAGE_TARGETS}\n\
-			)\n\
-\n\
-			add_test(\n\
-				NAME \"${TEST_NAME}\"\n\
-				COMMAND \"${TEST_TARGET}\"\n\
-			)\n\
-		endforeach()\n\
-	endif()\n\
+            add_test(\n\
+                NAME \"${TEST_NAME}\"\n\
+                COMMAND \"${TEST_TARGET}\"\n\
+            )\n\
+        endforeach()\n\
+    endif()\n\
 else()\n\
-	get_filename_component(CUTE_TARGET \"${CMAKE_CURRENT_SOURCE_DIR}\" NAME)\n\
+    get_filename_component(CUTE_TARGET \"${CMAKE_CURRENT_SOURCE_DIR}\" NAME)\n\
 \n\
-	add_library(${CUTE_TARGET} STATIC ${SRC})\n\
+    add_library(${CUTE_TARGET} STATIC ${SRC})\n\
 \n\
-	target_include_directories(${CUTE_TARGET} PUBLIC\n\
-		\"${CMAKE_CURRENT_SOURCE_DIR}/src\"\n\
-	)\n\
+    target_include_directories(${CUTE_TARGET} PUBLIC\n\
+        \"${CMAKE_CURRENT_SOURCE_DIR}/src\"\n\
+    )\n\
 endif()\n\
 \n\
 if(MSVC)\n\
-	target_compile_options(${CUTE_TARGET} PRIVATE\n\
-		/W4\n\
-		/WX\n\
-		$<$<CONFIG:Release>:/O2>\n\
-		$<$<CONFIG:Debug>:/ZI;/Od>\n\
-	)\n\
+    target_compile_options(${CUTE_TARGET} PRIVATE\n\
+        /W4\n\
+        /WX\n\
+        $<$<CONFIG:Release>:/O2>\n\
+        $<$<CONFIG:Debug>:/ZI;/Od>\n\
+    )\n\
 else()\n\
-	target_compile_options(${CUTE_TARGET} PRIVATE\n\
-		-Wall\n\
-		-Werror\n\
-		$<$<CONFIG:Release>:-O2>\n\
-		$<$<CONFIG:Debug>:-g;-O0>\n\
-	)\n\
+    target_compile_options(${CUTE_TARGET} PRIVATE\n\
+        -Wall\n\
+        -Werror\n\
+        $<$<CONFIG:Release>:-O2>\n\
+        $<$<CONFIG:Debug>:-g;-O0>\n\
+    )\n\
 endif()\n\
 \n\
 if(IS_ROOT_PROJECT)\n\
-	INSTALL(TARGETS ${PROJECT_NAME}\n\
-		RUNTIME DESTINATION bin\n\
-	)\n\
+    install(TARGETS ${PROJECT_NAME}\n\
+        RUNTIME DESTINATION bin\n\
+    )\n\
 endif()\n\
 ";
 
