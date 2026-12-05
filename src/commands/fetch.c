@@ -93,16 +93,16 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 	// discover root packages
 	queue_t/*<char*>*/ packages = queue_new();
 	while (deps_iter != NULL) {
-		char* package_name = ini_table_item_key(deps_iter);
-		char* package_name_owned = format("%s", package_name);
+		char* dep_name = ini_table_item_key(deps_iter);
+		char* dep_name_owned = format("%s", dep_name);
 
-		queue_enqueue(&packages, package_name_owned);
+		queue_enqueue(&packages, dep_name_owned);
 
 		// root CuteDependencies.cmake stuff
-		char* package_name_flat = format("%s", package_name);
-		flatten_directory_name(package_name_flat);
-		char* link_entry = format("\t%s\n", package_name_flat);
-		free(package_name_flat);
+		char* dep_name_flat = format("%s", dep_name);
+		flatten_directory_name(dep_name_flat);
+		char* link_entry = format("\t%s\n", dep_name_flat);
+		free(dep_name_flat);
 		buffer_append(&link_buff, link_entry, strlen(link_entry));
 		free(link_entry);
 
@@ -117,38 +117,38 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 
 	// install missing packages, and check for dependencies
 	while (!queue_is_empty(&packages)) {
-		char* package_name = queue_dequeue(&packages);
-		char* package_name_flat = format("%s", package_name);
-		flatten_directory_name(package_name_flat);
+		char* dep_name = queue_dequeue(&packages);
+		char* dep_name_flat = format("%s", dep_name);
+		flatten_directory_name(dep_name_flat);
 
 		// handle root CuteDependencies stuff
 		const char* add_subdir_fmt = "add_subdirectory(\n\
 	\"${CMAKE_CURRENT_LIST_DIR}/../.libraries/%s\"\n\
 	\"${CMAKE_CURRENT_BINARY_DIR}/_cute/%s\"\n\
 )\n";
-		char* add_subdir = format(add_subdir_fmt, package_name_flat, package_name_flat);
+		char* add_subdir = format(add_subdir_fmt, dep_name_flat, dep_name_flat);
 		file_write(root_cmake_deps, add_subdir, strlen(add_subdir));
 		free(add_subdir);
 
-		char* include = format("include(\"${CMAKE_CURRENT_LIST_DIR}/../.libraries/%s/CuteDependencies.cmake\")\n", package_name_flat);
+		char* include = format("include(\"${CMAKE_CURRENT_LIST_DIR}/../.libraries/%s/CuteDependencies.cmake\")\n", dep_name_flat);
 		buffer_append(&includes_buff, include, strlen(include));
 		free(include);
 
 		// install package if not currently installed
-		char* package_dir = format("%s/%s", libraries_dir, package_name_flat);
+		char* package_dir = format("%s/%s", libraries_dir, dep_name_flat);
 		char* cute_ini_location = format("%s/Cute.ini", package_dir);
 
 		bool cute_ini_exists = file_exists(cute_ini_location);
 		if (!cute_ini_exists) {
-			printf("Installing %s...\n", package_name);
-			char* repo_url = format("https://github.com/%s.git", package_name);
-			bool res = fetch_package(repo_url, package_name, libraries_dir, NULL);
+			printf("Installing %s...\n", dep_name);
+			char* repo_url = format("https://github.com/%s.git", dep_name);
+			bool res = fetch_package(repo_url, dep_name, libraries_dir, NULL);
 			free(repo_url);
 			if (!res) {
 				fprintf(stderr, "Failed to fetch package...\n");
 			}
 		}
-		free(package_name);
+		free(dep_name);
 
 		ini_t* package_ini = ini_read(cute_ini_location);
 		free(cute_ini_location);
@@ -164,11 +164,11 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 		file_write(cmake_deps, AUTO_GENERATED_HEADER, strlen(AUTO_GENERATED_HEADER));
 
 		if (package_deps_iter != NULL) {
-			char* link_statement = format("target_link_libraries(%s PUBLIC\n", package_name_flat);
+			char* link_statement = format("target_link_libraries(%s PUBLIC\n", dep_name_flat);
 			file_write(cmake_deps, link_statement, strlen(link_statement));
 			free(link_statement);
 		}
-		free(package_name_flat);
+		free(dep_name_flat);
 
 		while (package_deps_iter != NULL) {
 			char* package = ini_table_item_key(package_deps_iter);
