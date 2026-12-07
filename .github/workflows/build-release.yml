@@ -52,7 +52,7 @@ jobs:
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
-        vcpkg install curl:x64-windows
+        vcpkg install curl:x64-windows-static
         "CMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" >> $env:GITHUB_ENV
     - name: Download previous Cute release
       shell: bash
@@ -81,17 +81,14 @@ jobs:
 
     - name: Build
       shell: bash
-      run: |
-        #./previous-release/cute build --release
-        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
-        cmake --build build --config Release
+      run: ./previous-release/cute build --release
 
     - name: Retry without Cute
       if: failure()
       shell: pwsh
       run: |
         cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
-        cmake --build --config Release
+        cmake --build build --config Release
 
     - name: Prepare artifact directory
       shell: bash
