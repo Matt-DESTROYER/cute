@@ -31,8 +31,12 @@ cute_error_t build(int argc, char* argv[]) {
 
 	printf("Fetching dependencies...\n");
 	char* cute_ini = format("%s/Cute.ini", project_root);
-	fetch_packages_from_ini(cute_ini);
+	cute_error_t fetch_error = fetch_packages_from_ini(cute_ini);
 	free(cute_ini);
+	if (fetch_error.status_code != CUTE_SUCCESS) {
+		free(project_root);
+		return fetch_error;
+	}
 
 	process_options_t prepare = {
 		.executable = "cmake",
