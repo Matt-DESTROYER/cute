@@ -81,25 +81,18 @@ jobs:
 
     - name: Build
       shell: bash
-      run: ./previous-release/cute build --release
+      run: |
+        #./previous-release/cute build --release
+        cute fetch
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+        cmake --build --config Release
 
-    - name: Diagnose CMake configuration
-      if: failure() && runner.os == 'Windows'
+    - name: Retry without Cute
+      if: failure()
       shell: pwsh
       run: |
-        Write-Host "=== CMake executable ==="
-        Get-Command cmake | Format-List Source
-        cmake --version
-
-        Write-Host "=== vcpkg toolchain ==="
-        Write-Host $env:CMAKE_TOOLCHAIN_FILE
-        Test-Path $env:CMAKE_TOOLCHAIN_FILE
-
-        Write-Host "=== Direct CMake configuration ==="
-        cmake -S . -B build `
-          -DCMAKE_BUILD_TYPE=Release `
-          -DBUILD_TESTING=OFF `
-          "-DCMAKE_TOOLCHAIN_FILE=$env:CMAKE_TOOLCHAIN_FILE"
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+        cmake --build --config Release
 
     - name: Prepare artifact directory
       shell: bash
