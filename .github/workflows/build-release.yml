@@ -54,38 +54,9 @@ jobs:
       run: |
         vcpkg install curl:x64-windows
         "CMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" >> $env:GITHUB_ENV
-    - name: Download previous Cute release
-      shell: bash
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        PREVIOUS_TAG=$(gh release list \
-          --limit 2 \
-          --exclude-drafts \
-          --exclude-pre-releases \
-          --json tagName \
-          --jq '.[1].tagName' \
-        )
-
-        if [ "${{ matrix.os }}" == "windows-latest" ]; then
-          gh release download "$PREVIOUS_TAG" \
-            --pattern "cute-${{ matrix.asset_name }}.zip" \
-            --dir previous-release
-          unzip -qo "previous-release/cute-${{ matrix.asset_name }}.zip" -d previous-release/
-        else
-          gh release download "$PREVIOUS_TAG" \
-            --pattern "cute-${{ matrix.asset_name }}.tar.gz" \
-            --dir previous-release
-          tar -xf "previous-release/cute-${{ matrix.asset_name }}.tar.gz" -C previous-release/
-        fi
 
     - name: Build
       shell: bash
-      run: ./previous-release/cute build --release
-
-    - name: Retry without Cute
-      if: failure()
-      shell: pwsh
       run: |
         cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
         cmake --build build --config Release
