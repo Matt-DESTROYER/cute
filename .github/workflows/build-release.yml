@@ -32,7 +32,7 @@ jobs:
             asset_name: windows-x64
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
@@ -123,7 +123,7 @@ jobs:
         echo "Version check passed!"
 
     - name: Attest build provenance
-      uses: actions/attest-build-provenance@v3
+      uses: actions/attest-build-provenance@v4
       with:
         subject-path: "artifact/*"
 
@@ -138,7 +138,7 @@ jobs:
         fi
 
     - name: Upload artifact to release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         files: cute-${{ matrix.asset_name }}.*
         generate_release_notes: true
