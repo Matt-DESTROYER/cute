@@ -83,7 +83,6 @@ jobs:
       shell: bash
       run: |
         #./previous-release/cute build --release
-        cute fetch
         cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
         cmake --build --config Release
 
