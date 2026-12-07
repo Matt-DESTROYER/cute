@@ -6,7 +6,7 @@
 #include <semver.h>
 #include <cute-version.h>
 
-#include "tools/list/list.h"
+#include "../tools/list/list.h"
 
 // match dependencies by package
 bool dependency_equal(void* dep1, void* dep2) {

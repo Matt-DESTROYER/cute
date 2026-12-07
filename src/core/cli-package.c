@@ -1,5 +1,5 @@
 #include "cli-package.h"
-#include "tools/tools.h"
+#include "../tools/tools.h"
 
 #include <stddef.h>
 

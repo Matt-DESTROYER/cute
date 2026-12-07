@@ -3,8 +3,8 @@
 #include <string.h>
 
 #include "../tools/list/list.h"
-#include "../error.h"
-#include "../cli-package.h"
+#include "../core/error.h"
+#include "../core/cli-package.h"
 
 #include "update.h"
 

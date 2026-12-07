@@ -9,7 +9,7 @@
 #include "../tools/queue/queue.h"
 #include "../tools/process/process.h"
 #include "../ini/ini.h"
-#include "../error.h"
+#include "../core/error.h"
 
 #include "fetch.h"
 

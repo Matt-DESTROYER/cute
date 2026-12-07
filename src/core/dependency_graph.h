@@ -4,7 +4,7 @@
 #include <semver.h>
 #include <cute-version.h>
 
-#include "tools/list/list.h"
+#include "../tools/list/list.h"
 
 #include <stddef.h>
 

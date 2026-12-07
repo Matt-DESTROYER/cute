@@ -5,8 +5,8 @@
 #include <ctype.h>
 
 #include "../tools/tools.h"
-#include "../version.h"
-#include "../error.h"
+#include "../core/version.h"
+#include "../core/error.h"
 
 #include "new.h"
 

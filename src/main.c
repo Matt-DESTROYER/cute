@@ -4,8 +4,8 @@
 #include <string.h>
 #include <curl/curl.h>
 
-#include "version.h"
-#include "error.h"
+#include "core/version.h"
+#include "core/error.h"
 #include "tools/tools.h"
 #include "commands/new.h"
 #include "commands/add.h"

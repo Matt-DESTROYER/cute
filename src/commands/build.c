@@ -6,7 +6,7 @@
 #include "../tools/tools.h"
 #include "../tools/process/process.h"
 #include "fetch.h"
-#include "../error.h"
+#include "../core/error.h"
 
 #include "build.h"
 

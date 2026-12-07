@@ -4,7 +4,7 @@
 
 #include "../tools/tools.h"
 #include "../ini/ini.h"
-#include "../error.h"
+#include "../core/error.h"
 
 #include "add.h"
 
