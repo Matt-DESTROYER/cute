@@ -3,8 +3,8 @@
 #include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
-#include "./tmp/semver.h"
-#include "./tmp/cute-version.h"
+#include <semver.h>
+#include <cute-version.h>
 
 #include "tools/list/list.h"
 

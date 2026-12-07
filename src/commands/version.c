@@ -1,10 +1,10 @@
-#include "../tmp/file-io.h"
+#include <file-io.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <limits.h>
 #include <stdint.h>
-#include "../tmp/semver.h"
-#include "../tmp/cute-version.h"
+#include <semver.h>
+#include <cute-version.h>
 
 #include "../tools/tools.h"
 #include "../ini/ini.h"

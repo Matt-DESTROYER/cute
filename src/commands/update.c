@@ -1,4 +1,4 @@
-#include "../tmp/file-io.h"
+#include <file-io.h>
 #include <stdbool.h>
 #include <string.h>
 
