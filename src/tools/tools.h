@@ -1,6 +1,12 @@
 #ifndef TOOLS_H
 #define TOOLS_H
 
+/*
+TODO:
+This file shouldn't really exist. The tools/ directory should become
+utils/ and these functions should be moved to better places.
+*/
+
 #if defined(_WIN32) || defined(_WIN64)
 	#define __WINDOWS 1
 #else
