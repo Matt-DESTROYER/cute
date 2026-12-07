@@ -1,6 +1,6 @@
-# cute
-
 [![Build and Release](https://github.com/Matt-DESTROYER/cute/actions/workflows/build-release.yml/badge.svg)](https://github.com/Matt-DESTROYER/cute/actions/workflows/build-release.yml)
+
+# cute
 
 A (somewhat opinionated) mini package manager for C!
 
