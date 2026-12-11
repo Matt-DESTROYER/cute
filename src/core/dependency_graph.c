@@ -116,8 +116,8 @@ dependency_graph_add_package_result_t dependency_graph_add_package(
 	// we need to find every dep
 	reg_iter = list_iter(&graph->node_register);
 	while (!list_iter_finished(&reg_iter)) {
+		// figure out if the current node is a dependency
 		dependency_graph_node_t* current_node = NULL;
-
 		size_t i;
 		for (i = 0; i < dep_count; i++) {
 			dependency_graph_node_t* temp_node = ((dependency_register_node_t*)list_iter_data(&reg_iter))->node;
@@ -129,6 +129,7 @@ dependency_graph_add_package_result_t dependency_graph_add_package(
 
 		// if this is a dependency
 		if (current_node != NULL) {
+			// create an edge
 			dependency_t* edge = (dependency_t*)malloc(sizeof(dependency_t));
 			*edge = dependency_new();
 			edge->node = current_node;
@@ -142,7 +143,7 @@ dependency_graph_add_package_result_t dependency_graph_add_package(
 				};
 			}
 
-			// otherwise, we just need to add that to this nodes dependencies
+			// add the edge to this nodes dependencies
 			dependency_graph_node_t* actual_node = node->node;
 			list_append(&actual_node->dependencies, edge);
 		}
