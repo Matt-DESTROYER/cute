@@ -134,7 +134,7 @@ dependency_graph_add_package_result_t dependency_graph_add_package(
 			*edge = dependency_new();
 			edge->node = current_node;
 			edge->requirement = cute_version_new();
-			cute_version_parse_status_t status = cute_version_parse(reqs[i], strlen(reqs[i]), &edge.requirement);
+			cute_version_parse_status_t status = cute_version_parse(reqs[i], strlen(reqs[i]), &edge->requirement);
 			if (status != CUTE_VERSION_VALID) {
 				// TODO: dunno ATP, this can either be fatal, or we can attempt to just install latest version
 				return (dependency_graph_add_package_result_t){
