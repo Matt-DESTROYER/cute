@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../core/dependency_graph.h"
 #include "../tools/tools.h"
 #include "../tools/buffer/buffer.h"
 #include "../tools/queue/queue.h"
@@ -114,6 +115,9 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 			buffer_append(&link_buff, footer, footer_size);
 		}
 	}
+
+	// create dependency graph
+	dependency_graph_t dep_graph = dependency_graph_new();
 
 	// install missing packages, and check for dependencies
 	while (!queue_is_empty(&packages)) {

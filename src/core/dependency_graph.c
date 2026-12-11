@@ -7,12 +7,17 @@
 #include <cute-version.h>
 
 #include "../tools/list/list.h"
+#include "../tools/queue/queue.h"
 
 // match dependencies by package
 bool dependency_equal(void* dep1, void* dep2) {
 	dependency_t* d1 = (dependency_t*)dep1;
 	dependency_t* d2 = (dependency_t*)dep2;
 	return strcmp(d1->node->package, d2->node->package);
+}
+
+bool bool_strcmp(void* x, void* y) {
+	return strcmp((char*)x, (char*)y) == 0;
 }
 
 dependency_graph_node_t dependency_graph_node_new(const char* package) {
@@ -53,37 +58,104 @@ dependency_register_node_t* dependency_register_node(dependency_graph_t* graph, 
 		return NULL;
 
 	registration->node = node;
+
 	registration->id = graph->node_register.length;
 	list_append(&graph->node_register, registration);
 
 	return registration;
 }
 
-dependency_graph_add_package_result_t dependency_graph_add_package(dependency_graph_t* graph, const char* package) {
+dependency_graph_add_package_result_t dependency_graph_add_package(
+	dependency_graph_t* graph,
+	const char* package,
+	const char* deps[],
+	const char* reqs[],
+	size_t dep_count
+) {
 	if (graph == NULL || package == NULL)
 		return (dependency_graph_add_package_result_t){
 			.success = false,
 			.id = 0
 		};
 
+	dependency_register_node_t* node = NULL;
+
+	list_t already_registered = list_new(bool_strcmp);
+
+	// check if node is already registered
 	list_iter_t reg_iter = list_iter(&graph->node_register);
 	while (!list_iter_finished(&reg_iter)) {
-		if (
-			strcmp(
-				package,
-				((dependency_register_node_t*)list_iter_data(&reg_iter))->node->package
-			) == 0
-		)
-			return (dependency_graph_add_package_result_t){
-				.success = true,
-				.id = ((dependency_register_node_t*)list_iter_data(&reg_iter))->id
-			};
+		dependency_register_node_t* reg_node = (dependency_register_node_t*)list_iter_data(&reg_iter);
+
+		if (node == NULL
+				&& strcmp(package, reg_node->node->package) == 0) {
+			node = reg_node;
+		} else {
+			for (size_t i = 0; i < dep_count; i++) {
+				if (strcmp(deps[i], reg_node->node->package)) {
+					list_append(&already_registered, (void*)deps[i]);
+					break;
+				}
+			}
+		}
+
+		list_iter_next(&reg_iter);
+	}
+
+	// register everything not yet registered
+	if (node == NULL)
+		node = dependency_register_node(graph, package);
+
+	for (size_t i = 0; i < dep_count; i++) {
+		if (!list_contains(&already_registered, (void*)deps[i])) {
+			dependency_register_node(graph, deps[i]);
+		}
+	}
+
+	// now we need to add edges to the graph where neccessary
+	// we need to find every dep
+	reg_iter = list_iter(&graph->node_register);
+	while (!list_iter_finished(&reg_iter)) {
+		dependency_graph_node_t* current_node = NULL;
+
+		size_t i;
+		for (i = 0; i < dep_count; i++) {
+			dependency_graph_node_t* temp_node = ((dependency_register_node_t*)list_iter_data(&reg_iter))->node;
+			if (strcmp(deps[i], temp_node->package) == 0) {
+				current_node = temp_node;
+				break;
+			}
+		}
+
+		// if this is a dependency
+		if (current_node != NULL) {
+			dependency_t* edge = (dependency_t*)malloc(sizeof(dependency_t));
+			*edge = dependency_new();
+			edge->node = current_node;
+			edge->requirement = cute_version_new();
+			cute_version_parse_status_t status = cute_version_parse(reqs[i], strlen(reqs[i]), &edge.requirement);
+			if (status != CUTE_VERSION_VALID) {
+				// TODO: dunno ATP, this can either be fatal, or we can attempt to just install latest version
+				return (dependency_graph_add_package_result_t){
+					.success = false,
+					.id = node->id
+				};
+			}
+
+			// otherwise, we just need to add that to this nodes dependencies
+			dependency_graph_node_t* actual_node = node->node;
+			list_append(&actual_node->dependencies, edge);
+		}
 
 		list_iter_next(&reg_iter);
 	}
 
 	return (dependency_graph_add_package_result_t){
 		.success = true,
-		.id = dependency_register_node(graph, package)->id
+		.id = node->id
 	};
+}
+
+void dependency_graph_clean(dependency_graph_t graph) {
+
 }

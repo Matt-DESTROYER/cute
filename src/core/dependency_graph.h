@@ -11,7 +11,6 @@
 typedef struct dependency_graph_node {
 	const char* package;
 	list_t/*<semver_t>*/ available_versions;
-
 	list_t/*<size_t>*/ dependencies;
 
 	bool resolved;
@@ -29,9 +28,9 @@ typedef struct dependency_register_node {
 } dependency_register_node_t;
 
 typedef struct dependency_graph {
+	// an array-like list of every registered node (to quickly find and add nodes)
 	list_t/*<dependency_register_node_t>*/ node_register;
-
-	bool (*node_equal)(void*, void*);
+	// every root dependency (this is where the graph is built from)
 	list_t/*<dependency_t>*/ dependencies;
 } dependency_graph_t;
 
@@ -41,6 +40,12 @@ typedef struct dependency_graph_add_package_result {
 } dependency_graph_add_package_result_t;
 
 dependency_graph_t dependency_graph_new();
-void dependency_graph_add_dep(dependency_graph_t* graph, const char* package, const char* deps[], size_t dep_count);
+dependency_graph_add_package_result_t dependency_graph_add_package(
+	dependency_graph_t* graph,
+	const char* package,
+	const char* deps[],
+	const char* reqs[],
+	size_t dep_count
+);
 
 #endif

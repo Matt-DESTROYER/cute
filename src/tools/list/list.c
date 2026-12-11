@@ -53,12 +53,27 @@ bool list_append(list_t* list, void* data) {
 	return true;
 }
 
+bool list_contains(list_t* list, void* data) {
+	if (list == NULL)
+		return false;
+
+	list_node_t* node = list->head;
+	while (node != NULL) {
+		if (list->eq(node->data, data))
+			return true;
+
+		node = node->next;
+	}
+
+	return false;
+}
+
 bool list_remove(list_t* list, void* data) {
 	if (list == NULL || list->eq == NULL)
 		return false;
 
 	list_node_t* node = list->head;
-	while (node != NULL){
+	while (node != NULL) {
 		if (list->eq(node->data, data)) {
 			if (node->prev != NULL) {
 				node->prev->next = node->next;

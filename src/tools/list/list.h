@@ -24,6 +24,7 @@ typedef struct list_iter {
 
 list_t list_new(bool (*eq)(void*, void*));
 bool list_append(list_t* list, void* data);
+bool list_contains(list_t* list, void* data);
 bool list_remove(list_t* list, void* data);
 void list_filter(list_t* list, bool (*filter)(void*));
 void list_empty(list_t* list);
