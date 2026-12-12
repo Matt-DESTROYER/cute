@@ -71,7 +71,7 @@ jobs:
           gh release download "$PREVIOUS_TAG" \
             --pattern "cute-${{ matrix.asset_name }}.zip" \
             --dir previous-release
-          unzip -qo "previous-release/cute-${{ matrix.asset_name }}.zip" -d previous-release/
+          7z x "previous-release/cute-${{ matrix.asset_name }}.zip" -oprevious-release -y
         else
           gh release download "$PREVIOUS_TAG" \
             --pattern "cute-${{ matrix.asset_name }}.tar.gz" \
