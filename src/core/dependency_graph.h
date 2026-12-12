@@ -56,9 +56,9 @@ dependency_graph_t dependency_graph_new();
 dependency_result_t dependency_graph_add_package(
 	dependency_graph_t* graph,
 	const char* package,
-	const char* deps[],
-	const char* reqs[],
-	size_t dep_count
+	list_t/*<char*>*/ deps,
+	list_t/*<char*>*/ reqs
 );
+void dependency_graph_free(dependency_graph_t* graph);
 
 #endif

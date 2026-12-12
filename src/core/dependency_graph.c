@@ -136,9 +136,8 @@ bool dependency_node_iter_finished(dependency_iter_t* iter) {
 dependency_result_t dependency_graph_add_package(
 	dependency_graph_t* graph,
 	const char* package,
-	const char* deps[],
-	const char* reqs[],
-	size_t dep_count
+	list_t/*<char*>*/ deps,
+	list_t/*<char*>*/ reqs
 ) {
 	if (graph == NULL || package == NULL)
 		return (dependency_result_t){
@@ -159,11 +158,15 @@ dependency_result_t dependency_graph_add_package(
 				&& strcmp(package, reg_node->node->package) == 0) {
 			node = reg_node;
 		} else {
-			for (size_t i = 0; i < dep_count; i++) {
-				if (strcmp(deps[i], reg_node->node->package) == 0) {
-					list_append(&already_registered, (void*)deps[i]);
+			list_iter_t deps_iter = list_iter(&deps);
+			while (!list_iter_finished(&deps_iter)) {
+				char* dep = (char*)list_iter_data(&deps_iter);
+				if (strcmp(dep, reg_node->node->package) == 0) {
+					list_append(&already_registered, dep);
 					break;
 				}
+
+				list_iter_next(&deps_iter);
 			}
 		}
 
@@ -174,10 +177,14 @@ dependency_result_t dependency_graph_add_package(
 	if (node == NULL)
 		node = dependency_register_node(graph, package);
 
-	for (size_t i = 0; i < dep_count; i++) {
-		if (!list_contains(&already_registered, (void*)deps[i])) {
-			dependency_register_node(graph, deps[i]);
+	list_iter_t deps_iter = list_iter(&deps);
+	while (!list_iter_finished(&deps_iter)) {
+		char* dep = (char*)list_iter_data(&deps_iter);
+		if (!list_contains(&already_registered, dep)) {
+			dependency_register_node(graph, dep);
 		}
+
+		list_iter_next(&deps_iter);
 	}
 
 	list_free(&already_registered);
@@ -188,14 +195,22 @@ dependency_result_t dependency_graph_add_package(
 	while (!list_iter_finished(&reg_iter)) {
 		// figure out if the current node is a dependency
 		dependency_node_t* current_node = NULL;
-		size_t i;
-		for (i = 0; i < dep_count; i++) {
+
+		list_iter_t deps_iter = list_iter(&deps);
+		list_iter_t reqs_iter = list_iter(&reqs);
+		while (!list_iter_finished(&deps_iter)) {
 			dependency_node_t* temp_node = ((dependency_register_node_t*)list_iter_data(&reg_iter))->node;
-			if (strcmp(deps[i], temp_node->package) == 0) {
+			char* dep = (char*)list_iter_data(&deps_iter);
+			if (strcmp(dep, temp_node->package) == 0) {
 				current_node = temp_node;
 				break;
 			}
+
+			list_iter_next(&deps_iter);
+			list_iter_next(&reqs_iter);
 		}
+
+		char* req = (char*)list_iter_data(&reqs_iter);
 
 		// if this is a dependency
 		if (current_node != NULL) {
@@ -204,7 +219,8 @@ dependency_result_t dependency_graph_add_package(
 			*edge = dependency_new();
 			edge->node = current_node;
 			edge->requirement = cute_version_new();
-			cute_version_parse_status_t status = cute_version_parse(reqs[i], strlen(reqs[i]), &edge->requirement);
+
+			cute_version_parse_status_t status = cute_version_parse(req, strlen(req), &edge->requirement);
 			if (status != CUTE_VERSION_VALID) {
 				// TODO: dunno ATP, this can either be fatal, or we can attempt to just install latest version
 				return (dependency_result_t){
@@ -227,6 +243,5 @@ dependency_result_t dependency_graph_add_package(
 	};
 }
 
-void dependency_graph_free(dependency_graph_t graph) {
-
+void dependency_graph_free(dependency_graph_t* graph) {
 }

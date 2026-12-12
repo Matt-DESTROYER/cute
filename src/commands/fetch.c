@@ -117,15 +117,14 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 	}
 
 	// create dependency graph
-	//dependency_graph_t dep_graph = dependency_graph_new();
+	dependency_graph_t dep_graph = dependency_graph_new();
 
 	// install missing packages, and check for dependencies
 	while (!queue_is_empty(&packages)) {
 		char* dep_name = queue_dequeue(&packages);
+		char* dep_name_owned = format("%s", dep_name);
 		char* dep_name_flat = format("%s", dep_name);
 		flatten_directory_name(dep_name_flat);
-
-		//dependency_graph_add_package(&dep_graph, dep_name, const char **deps, const char **reqs, size_t dep_count);
 
 		// handle root CuteDependencies stuff
 		const char* add_subdir_fmt = "add_subdirectory(\n\
@@ -176,11 +175,20 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 		}
 		free(dep_name_flat);
 
+		list_t package_deps = list_new(NULL);
+		list_t package_reqs = list_new(NULL);
+
 		while (package_deps_iter != NULL) {
 			char* package = ini_table_item_key(package_deps_iter);
 			char* package_owned = format("%s", package);
 			char* package_flat = format("%s", package);
 			flatten_directory_name(package_flat);
+
+			list_append(&package_deps, package_owned);
+
+			char* version_restraint = ini_table_item_value(package_deps_iter);
+			char* version_restraint_owned = format("%s", version_restraint);
+			list_append(&package_reqs, version_restraint_owned);
 
 			char* link_entry = format("\t%s\n", package_flat);
 			free(package_flat);
@@ -199,10 +207,35 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 			}
 		}
 
+		dependency_graph_add_package(&dep_graph, dep_name_owned, package_deps, package_reqs);
+
 		file_close(cmake_deps);
 
 		ini_cleanup(package_ini);
 	}
+	
+	// test exploration of dep graph
+	queue_t flattened_deps = queue_new();
+	dependency_iter_t dep_graph_iter = dependency_graph_iter(&dep_graph);
+	while (!dependency_graph_iter_finished(&dep_graph_iter)) {
+		dependency_t* dep = dependency_graph_iter_next(&dep_graph_iter);
+
+		printf("root dep %s\n", dep->node->package);
+
+		queue_enqueue(&flattened_deps, dep);
+	}
+	while (!queue_is_empty(&flattened_deps)) {
+		dependency_t* dep = queue_dequeue(&flattened_deps);
+
+		dependency_iter_t dep_node_iter = dependency_node_iter(dep->node);
+		while (!dependency_node_iter_finished(&dep_node_iter)) {
+			dependency_t* dep_dep = dependency_node_iter_next(&dep_node_iter);
+
+			printf("%s -> %s\n", dep->node->package, dep_dep->node->package);
+		}
+	}
+
+	dependency_graph_free(&dep_graph);
 
 	file_write(root_cmake_deps, buffer_data(&includes_buff), buffer_size(&includes_buff));
 	file_write(root_cmake_deps, buffer_data(&link_buff), buffer_size(&link_buff));
