@@ -54,7 +54,7 @@ bool list_append(list_t* list, void* data) {
 }
 
 bool list_contains(list_t* list, void* data) {
-	if (list == NULL)
+	if (list == NULL || list->eq == NULL)
 		return false;
 
 	list_node_t* node = list->head;
