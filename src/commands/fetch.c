@@ -117,13 +117,15 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 	}
 
 	// create dependency graph
-	dependency_graph_t dep_graph = dependency_graph_new();
+	//dependency_graph_t dep_graph = dependency_graph_new();
 
 	// install missing packages, and check for dependencies
 	while (!queue_is_empty(&packages)) {
 		char* dep_name = queue_dequeue(&packages);
 		char* dep_name_flat = format("%s", dep_name);
 		flatten_directory_name(dep_name_flat);
+
+		//dependency_graph_add_package(&dep_graph, dep_name, const char **deps, const char **reqs, size_t dep_count);
 
 		// handle root CuteDependencies stuff
 		const char* add_subdir_fmt = "add_subdirectory(\n\
