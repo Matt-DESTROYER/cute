@@ -28,6 +28,7 @@ bool list_contains(list_t* list, void* data);
 bool list_remove(list_t* list, void* data);
 void list_filter(list_t* list, bool (*filter)(void*));
 void list_empty(list_t* list);
+list_t list_clone(list_t* list);
 void list_free(list_t* list);
 
 list_iter_t list_iter(list_t* list);

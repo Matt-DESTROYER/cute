@@ -142,6 +142,18 @@ void list_empty(list_t* list) {
 	list->length = 0;
 }
 
+list_t list_clone(list_t* list) {
+	list_t clone = list_new(list->eq);
+
+	list_iter_t iter = list_iter(list);
+	while (!list_iter_finished(&iter)) {
+		list_append(&clone, list_iter_data(&iter));
+		list_iter_next(&iter);
+	}
+
+	return clone;
+}
+
 void list_free(list_t* list) {
 	list_empty(list);
 }

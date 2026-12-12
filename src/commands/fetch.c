@@ -122,7 +122,6 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 	// install missing packages, and check for dependencies
 	while (!queue_is_empty(&packages)) {
 		char* dep_name = queue_dequeue(&packages);
-		char* dep_name_owned = format("%s", dep_name);
 		char* dep_name_flat = format("%s", dep_name);
 		flatten_directory_name(dep_name_flat);
 
@@ -153,7 +152,6 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 				fprintf(stderr, "Failed to fetch package...\n");
 			}
 		}
-		free(dep_name);
 
 		ini_t* package_ini = ini_read(cute_ini_location);
 		free(cute_ini_location);
@@ -207,7 +205,11 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 			}
 		}
 
-		dependency_graph_add_package(&dep_graph, dep_name_owned, package_deps, package_reqs);
+		dependency_graph_add_package(&dep_graph, dep_name, package_deps, package_reqs);
+		free(dep_name);
+
+		list_free(&package_reqs);
+		list_free(&package_deps);
 
 		file_close(cmake_deps);
 

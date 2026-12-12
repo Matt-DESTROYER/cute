@@ -6,6 +6,7 @@
 #include <semver.h>
 #include <cute-version.h>
 
+#include "../tools/tools.h"
 #include "../tools/list/list.h"
 #include "../tools/queue/queue.h"
 
@@ -20,7 +21,7 @@ bool bool_strcmp(void* x, void* y) {
 	return strcmp((char*)x, (char*)y) == 0;
 }
 
-dependency_node_t dependency_graph_node_new(const char* package) {
+dependency_node_t dependency_graph_node_new(char* package) {
 	return (dependency_node_t){
 		.package = package,
 
@@ -44,7 +45,7 @@ dependency_graph_t dependency_graph_new() {
 	};
 }
 
-dependency_register_node_t* dependency_register_node(dependency_graph_t* graph, const char* package) {
+dependency_register_node_t* dependency_register_node(dependency_graph_t* graph, char* package) {
 	if (graph == NULL || package == NULL)
 		return NULL;
 
@@ -174,14 +175,17 @@ dependency_result_t dependency_graph_add_package(
 	}
 
 	// register everything not yet registered
-	if (node == NULL)
-		node = dependency_register_node(graph, package);
+	if (node == NULL) {
+		char* owned = format("%s", package);
+		node = dependency_register_node(graph, owned);
+	}
 
 	list_iter_t deps_iter = list_iter(&deps);
 	while (!list_iter_finished(&deps_iter)) {
 		char* dep = (char*)list_iter_data(&deps_iter);
 		if (!list_contains(&already_registered, dep)) {
-			dependency_register_node(graph, dep);
+			char* owned = format("%s", dep);
+			dependency_register_node(graph, owned);
 		}
 
 		list_iter_next(&deps_iter);
@@ -244,4 +248,18 @@ dependency_result_t dependency_graph_add_package(
 }
 
 void dependency_graph_free(dependency_graph_t* graph) {
+	list_iter_t iter = list_iter(&graph->node_register);
+	while (!list_iter_finished(&iter)) {
+		dependency_register_node_t* node = (dependency_register_node_t*)list_iter_data(&iter);
+
+		free(node->node->package);
+
+		list_free(&node->node->available_versions);
+		list_free(&node->node->dependencies);
+		semver_free(&node->node->version);
+
+		list_iter_next(&iter);
+	}
+
+	list_free(&graph->node_register);
 }

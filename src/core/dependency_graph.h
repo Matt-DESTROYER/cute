@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 typedef struct dependency_node {
-	const char* package;
+	char* package;
 	list_t/*<semver_t>*/ available_versions;
 	list_t/*<dependency_t>*/ dependencies;
 
