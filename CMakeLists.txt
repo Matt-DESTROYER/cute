@@ -35,7 +35,9 @@ if(IS_ROOT_PROJECT)
         include("${CUTE_DEPENDENCIES_FILE}")
     endif()
 
-    find_package(CURL REQUIRED)
+    set(BUILD_SHARED_LIBS OFF)
+    set(BUILD_CURL_EXE OFF)
+    add_subdirectory(external/curl)
     target_link_libraries(${CUTE_TARGET} PRIVATE CURL::libcurl)
 
     if(BUILD_TESTING AND NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
