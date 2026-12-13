@@ -37,6 +37,7 @@ if(IS_ROOT_PROJECT)
 
     set(BUILD_SHARED_LIBS OFF)
     set(BUILD_CURL_EXE OFF)
+    set(CURL_USE_LIBPSL OFF)
     add_subdirectory(external/curl)
     target_link_libraries(${CUTE_TARGET} PRIVATE CURL::libcurl)
 
