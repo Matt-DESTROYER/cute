@@ -204,15 +204,15 @@ dependency_result_t dependency_graph_add_package(
 				&& strcmp(package, reg_node->node->package) == 0) {
 			node = reg_node;
 		} else {
-			list_iter_t deps_iter = list_iter(&deps);
-			while (!list_iter_finished(&deps_iter)) {
-				char* dep = (char*)list_iter_data(&deps_iter);
+			list_iter_t registered_deps_iter = list_iter(&deps);
+			while (!list_iter_finished(&registered_deps_iter)) {
+				char* dep = (char*)list_iter_data(&registered_deps_iter);
 				if (strcmp(dep, reg_node->node->package) == 0) {
 					list_append(&already_registered, dep);
 					break;
 				}
 
-				list_iter_next(&deps_iter);
+				list_iter_next(&registered_deps_iter);
 			}
 		}
 
@@ -245,17 +245,17 @@ dependency_result_t dependency_graph_add_package(
 		// figure out if the current node is a dependency
 		dependency_node_t* current_node = NULL;
 
-		list_iter_t deps_iter = list_iter(&deps);
+		list_iter_t candidate_deps_iter = list_iter(&deps);
 		list_iter_t reqs_iter = list_iter(&reqs);
-		while (!list_iter_finished(&deps_iter)) {
+		while (!list_iter_finished(&candidate_deps_iter)) {
 			dependency_node_t* temp_node = ((dependency_register_node_t*)list_iter_data(&reg_iter))->node;
-			char* dep = (char*)list_iter_data(&deps_iter);
+			char* dep = (char*)list_iter_data(&candidate_deps_iter);
 			if (strcmp(dep, temp_node->package) == 0) {
 				current_node = temp_node;
 				break;
 			}
 
-			list_iter_next(&deps_iter);
+			list_iter_next(&candidate_deps_iter);
 			list_iter_next(&reqs_iter);
 		}
 
