@@ -24,7 +24,7 @@ bool bool_strcmp(void* x, void* y) {
 dependency_node_t dependency_graph_node_new(char* package) {
 	return (dependency_node_t){
 		.package = package,
-
+		.available_versions = list_new(NULL),
 		.dependencies = list_new(dependency_equal),
 
 		.resolved = false,
@@ -41,7 +41,8 @@ dependency_t dependency_new() {
 
 dependency_graph_t dependency_graph_new() {
 	return (dependency_graph_t){
-		.node_register = list_new(NULL)
+		.node_register = list_new(NULL),
+		.dependencies = list_new(dependency_equal)
 	};
 }
 
@@ -55,8 +56,11 @@ dependency_register_node_t* dependency_register_node(dependency_graph_t* graph, 
 	*node = dependency_graph_node_new(package);
 
 	dependency_register_node_t* registration = (dependency_register_node_t*)malloc(sizeof(dependency_register_node_t));
-	if (registration == NULL)
+	if (registration == NULL) {
+		free(node->package);
+		free(node);
 		return NULL;
+	}
 
 	registration->node = node;
 
@@ -67,24 +71,17 @@ dependency_register_node_t* dependency_register_node(dependency_graph_t* graph, 
 }
 
 dependency_iter_t dependency_graph_iter(dependency_graph_t* graph) {
-	if (graph == NULL)
-		return (dependency_iter_t){
-			.deps = queue_new()
-		};
-
 	dependency_iter_t iter = (dependency_iter_t){
 		.deps = queue_new()
 	};
 
-	list_iter_t reg_iter = list_iter(&graph->node_register);
-	while (!list_iter_finished(&reg_iter)) {
-		dependency_node_t* dep = ((dependency_register_node_t*)list_iter_data(&reg_iter))->node;
+	if (graph == NULL)
+		return iter;
 
-		if (dep->dependencies.length > 0) {
-			queue_enqueue(&iter.deps, dep);
-		}
-
-		list_iter_next(&reg_iter);
+	list_iter_t dep_iter = list_iter(&graph->dependencies);
+	while (!list_iter_finished(&dep_iter)) {
+		queue_enqueue(&iter.deps, list_iter_data(&dep_iter));
+		list_iter_next(&dep_iter);
 	}
 
 	return iter;
@@ -132,6 +129,54 @@ bool dependency_node_iter_finished(dependency_iter_t* iter) {
 	if (iter == NULL)
 		return false;
 	return queue_is_empty(&iter->deps);
+}
+
+bool dependency_graph_add_root_dependency(
+	dependency_graph_t* graph,
+	const char* package,
+	const char* requirement
+) {
+	if (graph == NULL || package == NULL
+			|| requirement == NULL )
+		return false;
+
+	dependency_node_t* node = NULL;
+
+	list_iter_t iter = list_iter(&graph->node_register);
+	while (!list_iter_finished(&iter)) {
+		dependency_register_node_t* reg = (dependency_register_node_t*)list_iter_data(&iter);
+
+		if (strcmp(reg->node->package, package) == 0) {
+			node = reg->node;
+			break;
+		}
+
+		list_iter_next(&iter);
+	}
+
+	if (node == NULL)
+		return false;
+
+	dependency_t* edge = malloc(sizeof(dependency_t));
+	if (edge == NULL)
+		return false;
+
+	*edge = dependency_new();
+	edge->node = node;
+
+	cute_version_parse_status_t status = cute_version_parse(requirement, strlen(requirement), &edge->requirement);
+
+	if (status != CUTE_VERSION_VALID) {
+		free(edge);
+		return false;
+	}
+
+	if (!list_append(&graph->dependencies, edge)) {
+		free(edge);
+		return false;
+	}
+
+	return true;
 }
 
 dependency_result_t dependency_graph_add_package(
@@ -222,7 +267,6 @@ dependency_result_t dependency_graph_add_package(
 			dependency_t* edge = (dependency_t*)malloc(sizeof(dependency_t));
 			*edge = dependency_new();
 			edge->node = current_node;
-			edge->requirement = cute_version_new();
 
 			cute_version_parse_status_t status = cute_version_parse(req, strlen(req), &edge->requirement);
 			if (status != CUTE_VERSION_VALID) {

@@ -215,6 +215,19 @@ cute_error_t fetch_packages_from_ini(const char* ini_path) {
 
 		ini_cleanup(package_ini);
 	}
+
+	// now we need to go back and specify which deps are root deps
+	ini_table_iter_t root_deps_iter = ini_table_to_iter(deps_table);
+	while (root_deps_iter != NULL) {
+		char* package = ini_table_item_key(root_deps_iter);
+		char* requirement = ini_table_item_value(root_deps_iter);
+
+		if (!dependency_graph_add_root_dependency(&dep_graph, package, requirement)) {
+			fprintf(stderr, "Failed to add root dependency: %s\n", package);
+		}
+
+		root_deps_iter = ini_table_next(root_deps_iter);
+	}
 	
 	// test exploration of dep graph
 	queue_t flattened_deps = queue_new();

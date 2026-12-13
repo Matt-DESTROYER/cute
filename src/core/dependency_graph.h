@@ -8,6 +8,7 @@
 #include "../tools/queue/queue.h"
 
 #include <stddef.h>
+#include <stdbool.h>
 
 typedef struct dependency_node {
 	char* package;
@@ -31,6 +32,7 @@ typedef struct dependency_register_node {
 typedef struct dependency_graph {
 	// an array-like list of every registered node (to quickly find and add nodes)
 	list_t/*<dependency_register_node_t>*/ node_register;
+	list_t/*<dependency_t>*/ dependencies;
 } dependency_graph_t;
 
 typedef struct dependency_result {
@@ -50,9 +52,12 @@ dependency_iter_t dependency_node_iter(dependency_node_t* graph);
 dependency_t* dependency_node_iter_next(dependency_iter_t* iter);
 bool dependency_node_iter_finished(dependency_iter_t* iter);
 
-typedef struct dependency_node_iter {} dependency_node_iter_t;
-
 dependency_graph_t dependency_graph_new();
+bool dependency_graph_add_root_dependency(
+	dependency_graph_t* graph,
+	const char* package,
+	const char* requirement
+);
 dependency_result_t dependency_graph_add_package(
 	dependency_graph_t* graph,
 	const char* package,
