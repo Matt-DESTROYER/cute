@@ -35,7 +35,9 @@ if(IS_ROOT_PROJECT)
         include("${CUTE_DEPENDENCIES_FILE}")
     endif()
 
-    set(BUILD_SHARED_LIBS OFF)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+
     set(BUILD_CURL_EXE OFF)
     if(WIN32)
         set(CURL_USE_SCHANNEL ON)
@@ -46,6 +48,10 @@ if(IS_ROOT_PROJECT)
     set(CURL_USE_LIBPSL OFF)
     add_subdirectory(external/curl)
     target_link_libraries(${CUTE_TARGET} PRIVATE CURL::libcurl)
+
+    set(USE_NSEC OFF CACHE BOOL "" FORCE)
+    add_subdirectory(external/libgit2)
+    target_link_libraries(${CUTE_TARGET} PRIVATE libgit2package)
 
     if(BUILD_TESTING AND NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
         target_include_directories(${CUTE_TARGET} PUBLIC

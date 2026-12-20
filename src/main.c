@@ -6,7 +6,10 @@
 
 #include "core/version.h"
 #include "core/error.h"
+
+#include "tools/git/git.h"
 #include "tools/tools.h"
+
 #include "commands/new.h"
 #include "commands/add.h"
 #include "commands/update.h"
@@ -25,6 +28,12 @@ int main(int argc, char* argv[]) {
 	CURLcode curl_res = curl_global_init(CURL_GLOBAL_ALL);
 	if (curl_res != CURLE_OK) {
 		printf("Failed to initialise CURL...");
+		return EXIT_FAILURE;
+	}
+
+	if (!cute_git_init()) {
+		printf("Failed to initialise libgit2...");
+		curl_global_cleanup();
 		return EXIT_FAILURE;
 	}
 
@@ -80,6 +89,7 @@ int main(int argc, char* argv[]) {
 		};
 	}
 
+	cute_git_shutdown();
 	curl_global_cleanup();
 
 	if (err.status_code != CUTE_SUCCESS) {
